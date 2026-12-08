@@ -204,6 +204,11 @@ class GridPadView @JvmOverloads constructor(
     private var addPointerY = 0f
     private var paletteScrollDrag = false
     private var paletteLastY = 0f
+    private var paletteCandidate: PaletteDef? = null
+    private var paletteDeciding = false
+    private var paletteStartX = 0f
+    private var paletteStartY = 0f
+    private var paletteStartScroll = 0f
 
     private val paletteDefs: List<PaletteDef> = buildList {
         add(PaletteDef(CompType.TRACKPAD, "トラックパッド", "縦12 × 横16（下2行: 左右クリック各 横8）", 16, 12))
@@ -450,13 +455,11 @@ class GridPadView @JvmOverloads constructor(
             y += ch
         }
 
-        drawTopBar(canvas)
-        drawPalette(canvas)
-
         for (comp in components) {
             if (comp === dragComp) continue
             drawComp(canvas, comp, comp.x * cw, comp.y * ch, comp.w * cw, comp.h * ch, dragging = false)
         }
+        drawPalette(canvas)
         dragComp?.let { comp ->
             drawComp(canvas, comp, dragVisualX, dragVisualY, comp.w * cw, comp.h * ch, dragging = true)
             if (!isValid(comp.x, comp.y, comp.w, comp.h, comp)) {
@@ -466,6 +469,8 @@ class GridPadView @JvmOverloads constructor(
                 borderPaint.color = Color.rgb(51, 64, 79)
             }
         }
+
+        drawTopBar(canvas)
 
         addDef?.let { def ->
             val wPx = def.w * cw
@@ -785,17 +790,13 @@ class GridPadView @JvmOverloads constructor(
         }
 
         if (settingsMode && paletteOpen) {
-            val def = paletteItemAt(px, py)
-            if (def != null) {
-                addDef = def
-                addPointerX = px
-                addPointerY = py
-                invalidate()
-                return true
-            }
             val pr = paletteRect()
             if (px >= pr.left && px <= pr.right && py >= pr.top && py <= pr.bottom) {
-                paletteScrollDrag = true
+                paletteCandidate = paletteItemAt(px, py)
+                paletteDeciding = true
+                paletteStartX = px
+                paletteStartY = py
+                paletteStartScroll = paletteScroll
                 paletteLastY = py
                 return true
             }
@@ -853,6 +854,34 @@ class GridPadView @JvmOverloads constructor(
             invalidate()
             return
         }
+        if (paletteDeciding) {
+            val dx = px - paletteStartX
+            val dy = py - paletteStartY
+            val pr = paletteRect()
+            val outToLeft = px < pr.left
+            if (outToLeft || (abs(dx) > dp(24) && abs(dx) > abs(dy))) {
+                val def = paletteCandidate
+                if (def != null) {
+                    paletteDeciding = false
+                    paletteCandidate = null
+                    addDef = def
+                    addPointerX = px
+                    addPointerY = py
+                    invalidate()
+                    return
+                }
+            }
+            if (abs(dy) > dp(18) && abs(dy) > abs(dx) * 1.2f) {
+                paletteDeciding = false
+                paletteCandidate = null
+                paletteScrollDrag = true
+                paletteLastY = py
+                paletteScroll = (paletteStartScroll - dy).coerceIn(0f, maxPaletteScroll())
+                invalidate()
+                return
+            }
+            return
+        }
         if (!settingsMode && tpGesture != TpGesture.NONE) {
             trackpadMove(ev)
             return
@@ -869,6 +898,12 @@ class GridPadView @JvmOverloads constructor(
     }
 
     private fun handleUp(ev: MotionEvent, px: Float, py: Float, cancelled: Boolean) {
+        if (paletteDeciding) {
+            paletteDeciding = false
+            paletteCandidate = null
+            invalidate()
+            return
+        }
         if (addDef != null) {
             val def = addDef!!
             val overAdd = addRect().contains(px, py)
@@ -1289,6 +1324,8 @@ class GridPadView @JvmOverloads constructor(
             paletteOpen = false
             dragComp = null
             addDef = null
+            paletteDeciding = false
+            paletteCandidate = null
             stopScrollFling()
             resetTpState()
         }
