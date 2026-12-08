@@ -269,10 +269,10 @@ class GridPadView @JvmOverloads constructor(
     private fun cellH() = height / ROWS.toFloat()
     private fun topBarHeight() = cellH()
 
-    private fun presetRect() = RectF(cellW(), 0f, 9 * cellW(), cellH())
-    private fun editRect() = RectF(9 * cellW(), 0f, 12 * cellW(), cellH())
-    private fun addRect() = RectF(12 * cellW(), 0f, 15 * cellW(), cellH())
-    private fun settingsRect() = RectF(15 * cellW(), 0f, width.toFloat(), cellH())
+    private fun presetRect() = RectF(cellW(), 0f, 8 * cellW(), cellH())
+    private fun editRect() = RectF(8 * cellW(), 0f, 11 * cellW(), cellH())
+    private fun addRect() = RectF(11 * cellW(), 0f, 14 * cellW(), cellH())
+    private fun settingsRect() = RectF(14 * cellW(), 0f, width.toFloat(), cellH())
 
     private fun paletteRect(): RectF {
         val left = width * 0.54f
@@ -508,8 +508,8 @@ class GridPadView @JvmOverloads constructor(
         fillPaint.color = Color.rgb(168, 184, 200)
         for (i in 1 until COLS) {
             val lx = i * cw
-            if (i == 1 || i == 9 || i == 15) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
-            if (settingsMode && (i == 12)) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
+            if (i == 1 || i == 8 || i == 14) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
+            if (settingsMode && (i == 11)) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
         }
 
         // status lamp
