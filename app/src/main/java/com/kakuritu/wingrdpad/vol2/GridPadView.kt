@@ -212,7 +212,7 @@ class GridPadView @JvmOverloads constructor(
 
     private val paletteDefs: List<PaletteDef> = buildList {
         add(PaletteDef(CompType.TRACKPAD, "トラックパッド", "縦12 × 横16", 16, 12))
-        add(PaletteDef(CompType.TRACKPAD_SCROLL, "トラックパッド＋スクロール帯", "縦12 × 横20", 20, 12))
+        add(PaletteDef(CompType.TRACKPAD_SCROLL, "トラックパッド＋スクロール", "縦12 × 横20", 20, 12))
         val baseSizes = listOf(
             1 to 1, 1 to 2, 1 to 4, 1 to 5, 1 to 10,
             2 to 1, 2 to 2, 2 to 4, 2 to 5, 2 to 10,
@@ -621,6 +621,10 @@ class GridPadView @JvmOverloads constructor(
                     tmpRect.set(leftPx + mainW, topPx, leftPx + wPx, topPx + hPx)
                     fillPaint.color = Color.rgb(211, 219, 230)
                     canvas.drawRect(tmpRect, fillPaint)
+                    smallPaint.color = Color.rgb(107, 124, 141)
+                    smallPaint.textSize = dp(10)
+                    drawCentered(canvas, "SCROLL", leftPx + mainW + stripW / 2f, topPx + hPx / 2f, smallPaint, stripW * 1.6f)
+                    smallPaint.color = Color.rgb(26, 32, 39)
                 }
                 canvas.drawRoundRect(rect, dp(4), dp(4), borderPaint)
             }
