@@ -8,6 +8,9 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.text.Editable
 import android.text.InputFilter
 import android.text.TextWatcher
@@ -26,7 +29,9 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -85,6 +90,103 @@ class GridPadView @JvmOverloads constructor(
     private var components: MutableList<Comp> = mutableListOf()
 
     private var pressedComp: Comp? = null
+
+    // ---- WingRDP communication (set from MainActivity) ----
+    var onKeyEntries: ((List<Entry>) -> Unit)? = null
+    var onMouseMove: ((Int, Int) -> Unit)? = null
+    var onMouseTap: ((String) -> Unit)? = null
+    var onMouseButton: ((String, Boolean) -> Unit)? = null
+    var onMouseScroll: ((Int, Int) -> Unit)? = null
+
+    /** 0=connecting(gray), 1=connected(green), 2=retrying(red) */
+    var connectionState: Int = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var trackpadSensitivity = 1.0f
+    var scrollFactor = 1.5f
+    var naturalScroll = false
+    var scrollInertia = false
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private enum class TpGesture { NONE, MOVE, STRIP_SCROLL, TWO_SCROLL, CLICK }
+    private var tpGesture = TpGesture.NONE
+    private var tpComp: Comp? = null
+    private var tpActiveId = -1
+    private var tpMovePointerId = -1
+    private var tpScrollA = -1
+    private var tpScrollB = -1
+    private var tpLastX = 0f
+    private var tpLastY = 0f
+    private var tpLastAX = 0f
+    private var tpLastAY = 0f
+    private var tpLastBX = 0f
+    private var tpLastBY = 0f
+    private var tpDownTime = 0L
+    private var tpTotalDist = 0f
+    private var tpLeftHeld = false
+    private var tpClickSide = 0 // 1=left, 2=right
+    private var tpRemX = 0f
+    private var tpRemY = 0f
+    private var tpScrollRemX = 0f
+    private var tpScrollRemY = 0f
+    private var tpScrollSent = false
+    private var tpVelX = 0f
+    private var tpVelY = 0f
+    private var tpLastScrollTime = 0L
+    private var flingVelX = 0f
+    private var flingVelY = 0f
+    private var flingRemX = 0f
+    private var flingRemY = 0f
+    private var lastFlingMs = 0L
+    private var flinging = false
+
+    private val tpLongPressRunnable = Runnable {
+        if (tpGesture == TpGesture.MOVE && tpActiveId != -1 && tpTotalDist < 24f) {
+            tpLeftHeld = true
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            onMouseButton?.invoke("left", true)
+        }
+    }
+
+    private val flingRunnable = object : Runnable {
+        override fun run() {
+            if (!flinging) return
+            val now = SystemClock.uptimeMillis()
+            val dtMs = (now - lastFlingMs).coerceIn(1L, 100L)
+            lastFlingMs = now
+            val dt = dtMs / 1000f
+            val scaledX = flingVelX * dt + flingRemX
+            val scaledY = flingVelY * dt + flingRemY
+            val sx = scaledX.toInt()
+            val sy = scaledY.toInt()
+            flingRemX = scaledX - sx
+            flingRemY = scaledY - sy
+            if (sx != 0 || sy != 0) onMouseScroll?.invoke(sx, sy)
+            val friction = exp(-4.0 * dt.toDouble()).toFloat()
+            flingVelX *= friction
+            flingVelY *= friction
+            if (hypot(flingVelX.toDouble(), flingVelY.toDouble()) >= 80.0) {
+                handler.postDelayed(this, 16L)
+            } else {
+                flinging = false
+                flingVelX = 0f
+                flingVelY = 0f
+            }
+        }
+    }
+
+    fun stopScrollFling() {
+        handler.removeCallbacks(flingRunnable)
+        flinging = false
+        flingVelX = 0f
+        flingVelY = 0f
+        flingRemX = 0f
+        flingRemY = 0f
+    }
 
     private var dragComp: Comp? = null
     private var dragOrigX = 0
@@ -406,8 +508,15 @@ class GridPadView @JvmOverloads constructor(
         }
 
         // status lamp
-        val lampPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(34, 165, 101) }
-        val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(46, 34, 165, 101) }
+        val lampColor = when (connectionState) {
+            1 -> Color.rgb(34, 165, 101)
+            2 -> Color.rgb(210, 59, 59)
+            else -> Color.rgb(132, 148, 163)
+        }
+        val lampPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = lampColor }
+        val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(46, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor))
+        }
         val cx = cw / 2f
         val cy = ch / 2f
         val r = minOf(cw, ch) * 0.18f
@@ -491,9 +600,10 @@ class GridPadView @JvmOverloads constructor(
 
                 // clicks
                 val clickTop = topPx + hPx - clickH
-                fillPaint.color = Color.WHITE
+                fillPaint.color = if (comp === tpComp && tpClickSide == 1) Color.rgb(201, 214, 227) else Color.WHITE
                 tmpRect.set(leftPx, clickTop, leftPx + mainW / 2f, topPx + hPx)
                 canvas.drawRect(tmpRect, fillPaint)
+                fillPaint.color = if (comp === tpComp && tpClickSide == 2) Color.rgb(201, 214, 227) else Color.WHITE
                 tmpRect.set(leftPx + mainW / 2f, clickTop, leftPx + mainW, topPx + hPx)
                 canvas.drawRect(tmpRect, fillPaint)
                 smallPaint.textSize = dp(11)
@@ -651,7 +761,9 @@ class GridPadView @JvmOverloads constructor(
         val py = ev.y
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> return handleDown(ev, px, py)
+            MotionEvent.ACTION_POINTER_DOWN -> if (!settingsMode) handleTrackpadPointerDown(ev)
             MotionEvent.ACTION_MOVE -> handleMove(ev, px, py)
+            MotionEvent.ACTION_POINTER_UP -> if (!settingsMode) handleTrackpadPointerUp(ev)
             MotionEvent.ACTION_UP -> handleUp(ev, px, py, cancelled = false)
             MotionEvent.ACTION_CANCEL -> handleUp(ev, px, py, cancelled = true)
         }
@@ -715,9 +827,15 @@ class GridPadView @JvmOverloads constructor(
             return true
         }
 
-        pressedComp = comp
-        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        invalidate()
+        if (comp.type == CompType.KEY) {
+            stopScrollFling()
+            pressedComp = comp
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            invalidate()
+            return true
+        }
+
+        startTrackpadGesture(ev, comp, px, py)
         return true
     }
 
@@ -733,6 +851,10 @@ class GridPadView @JvmOverloads constructor(
             paletteLastY = py
             paletteScroll = (paletteScroll - dy).coerceIn(0f, maxPaletteScroll())
             invalidate()
+            return
+        }
+        if (!settingsMode && tpGesture != TpGesture.NONE) {
+            trackpadMove(ev)
             return
         }
         val comp = dragComp ?: return
@@ -801,10 +923,364 @@ class GridPadView @JvmOverloads constructor(
             return
         }
 
-        if (pressedComp != null) {
+        if (tpGesture != TpGesture.NONE) {
+            finishTrackpad(ev, cancelled)
             pressedComp = null
             invalidate()
+            return
         }
+
+        if (pressedComp != null) {
+            val pc = pressedComp!!
+            pressedComp = null
+            if (!cancelled && pc.type == CompType.KEY) {
+                val entries = if (pc.entries.isNotEmpty()) {
+                    pc.entries.map { Entry(it.kind, it.value) }
+                } else {
+                    initialEntries(pc)
+                }
+                onKeyEntries?.invoke(entries)
+            }
+            invalidate()
+        }
+    }
+
+    // ---------- trackpad operation (operation screen) ----------
+
+    private enum class TpZone { MOVE, STRIP, CLICK_L, CLICK_R }
+
+    private fun tpZone(comp: Comp, px: Float, py: Float): TpZone {
+        val left = comp.x * cellW()
+        val top = comp.y * cellH()
+        val wPx = comp.w * cellW()
+        val hPx = comp.h * cellH()
+        val stripW = if (comp.type == CompType.TRACKPAD_SCROLL) wPx * 0.2f else 0f
+        val mainW = wPx - stripW
+        val clickH = hPx / 6f
+        return when {
+            stripW > 0f && px >= left + mainW -> TpZone.STRIP
+            py >= top + hPx - clickH -> if (px < left + mainW / 2f) TpZone.CLICK_L else TpZone.CLICK_R
+            else -> TpZone.MOVE
+        }
+    }
+
+    private fun resetTpVelocity(eventTime: Long = 0L) {
+        tpVelX = 0f
+        tpVelY = 0f
+        tpLastScrollTime = eventTime
+    }
+
+    private fun recordTpVelocity(dx: Float, dy: Float, eventTime: Long) {
+        val dtMs = if (tpLastScrollTime == 0L) 16L else (eventTime - tpLastScrollTime).coerceIn(1L, 100L)
+        tpLastScrollTime = eventTime
+        val dt = dtMs / 1000f
+        tpVelX = tpVelX * 0.65f + (dx / dt) * 0.35f
+        tpVelY = tpVelY * 0.65f + (dy / dt) * 0.35f
+    }
+
+    private fun startScrollFling(vx: Float, vy: Float) {
+        if (!scrollInertia) return
+        if (hypot(vx.toDouble(), vy.toDouble()) < 80.0) return
+        handler.removeCallbacks(flingRunnable)
+        flingVelX = vx
+        flingVelY = vy
+        flingRemX = 0f
+        flingRemY = 0f
+        lastFlingMs = SystemClock.uptimeMillis()
+        flinging = true
+        handler.post(flingRunnable)
+    }
+
+    private fun resetTpState() {
+        tpGesture = TpGesture.NONE
+        tpComp = null
+        tpActiveId = -1
+        tpMovePointerId = -1
+        tpScrollA = -1
+        tpScrollB = -1
+        tpLeftHeld = false
+        tpClickSide = 0
+        tpTotalDist = 0f
+        tpScrollSent = false
+        tpRemX = 0f
+        tpRemY = 0f
+        tpScrollRemX = 0f
+        tpScrollRemY = 0f
+        resetTpVelocity()
+    }
+
+    private fun startTrackpadGesture(ev: MotionEvent, comp: Comp, px: Float, py: Float) {
+        stopScrollFling()
+        handler.removeCallbacks(tpLongPressRunnable)
+        tpComp = comp
+        tpActiveId = ev.getPointerId(ev.actionIndex)
+        tpMovePointerId = -1
+        tpScrollA = -1
+        tpScrollB = -1
+        tpLastX = px
+        tpLastY = py
+        tpDownTime = ev.eventTime
+        tpTotalDist = 0f
+        tpLeftHeld = false
+        tpClickSide = 0
+        tpRemX = 0f
+        tpRemY = 0f
+        tpScrollRemX = 0f
+        tpScrollRemY = 0f
+        tpScrollSent = false
+        resetTpVelocity()
+        when (tpZone(comp, px, py)) {
+            TpZone.STRIP -> tpGesture = TpGesture.STRIP_SCROLL
+            TpZone.CLICK_L -> {
+                tpGesture = TpGesture.CLICK
+                tpClickSide = 1
+                onMouseButton?.invoke("left", true)
+            }
+            TpZone.CLICK_R -> {
+                tpGesture = TpGesture.CLICK
+                tpClickSide = 2
+                onMouseButton?.invoke("right", true)
+            }
+            TpZone.MOVE -> {
+                tpGesture = TpGesture.MOVE
+                handler.postDelayed(tpLongPressRunnable, 420L)
+            }
+        }
+        invalidate()
+    }
+
+    private fun emitTpMove(dx: Float, dy: Float) {
+        val scaledX = dx * trackpadSensitivity + tpRemX
+        val scaledY = dy * trackpadSensitivity + tpRemY
+        val ix = scaledX.toInt()
+        val iy = scaledY.toInt()
+        tpRemX = scaledX - ix
+        tpRemY = scaledY - iy
+        if (ix != 0 || iy != 0) onMouseMove?.invoke(ix, iy)
+    }
+
+    private fun trackpadMove(ev: MotionEvent) {
+        when (tpGesture) {
+            TpGesture.MOVE -> {
+                val idx = ev.findPointerIndex(tpActiveId)
+                if (idx < 0) return
+                val x = ev.getX(idx)
+                val y = ev.getY(idx)
+                val dx = x - tpLastX
+                val dy = y - tpLastY
+                tpTotalDist += hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                if (tpTotalDist >= 24f && !tpLeftHeld) handler.removeCallbacks(tpLongPressRunnable)
+                emitTpMove(dx, dy)
+                tpLastX = x; tpLastY = y
+            }
+            TpGesture.STRIP_SCROLL -> {
+                val idx = ev.findPointerIndex(tpActiveId)
+                if (idx < 0) return
+                val x = ev.getX(idx)
+                val y = ev.getY(idx)
+                val dir = if (naturalScroll) -1f else 1f
+                val rawDy = (y - tpLastY) * scrollFactor * dir
+                val scaledY = rawDy + tpScrollRemY
+                val iy = scaledY.toInt()
+                tpScrollRemY = scaledY - iy
+                recordTpVelocity(0f, rawDy, ev.eventTime)
+                if (iy != 0) {
+                    tpScrollSent = true
+                    onMouseScroll?.invoke(0, iy)
+                }
+                tpLastX = x; tpLastY = y
+            }
+            TpGesture.TWO_SCROLL -> {
+                val ia = ev.findPointerIndex(tpScrollA)
+                val ib = ev.findPointerIndex(tpScrollB)
+                if (ia < 0 || ib < 0) return
+                val ax = ev.getX(ia); val ay = ev.getY(ia)
+                val bx = ev.getX(ib); val by = ev.getY(ib)
+                val midDx = (ax + bx - tpLastAX - tpLastBX) / 2f
+                val midDy = (ay + by - tpLastAY - tpLastBY) / 2f
+                tpTotalDist += hypot(midDx.toDouble(), midDy.toDouble()).toFloat()
+                val dir = if (naturalScroll) -1f else 1f
+                val rawDx = midDx * scrollFactor * dir
+                val rawDy = midDy * scrollFactor * dir
+                val scaledX = rawDx + tpScrollRemX
+                val scaledY = rawDy + tpScrollRemY
+                val ix = scaledX.toInt()
+                val iy = scaledY.toInt()
+                tpScrollRemX = scaledX - ix
+                tpScrollRemY = scaledY - iy
+                recordTpVelocity(rawDx, rawDy, ev.eventTime)
+                if (ix != 0 || iy != 0) {
+                    tpScrollSent = true
+                    onMouseScroll?.invoke(ix, iy)
+                }
+                tpLastAX = ax; tpLastAY = ay; tpLastBX = bx; tpLastBY = by
+            }
+            TpGesture.CLICK -> {
+                if (tpMovePointerId == -1) return
+                val idx = ev.findPointerIndex(tpMovePointerId)
+                if (idx < 0) return
+                val x = ev.getX(idx)
+                val y = ev.getY(idx)
+                emitTpMove(x - tpLastX, y - tpLastY)
+                tpLastX = x; tpLastY = y
+            }
+            TpGesture.NONE -> Unit
+        }
+        invalidate()
+    }
+
+    private fun handleTrackpadPointerDown(ev: MotionEvent) {
+        val newId = ev.getPointerId(ev.actionIndex)
+        val x = ev.getX(ev.actionIndex)
+        val y = ev.getY(ev.actionIndex)
+        when (tpGesture) {
+            TpGesture.MOVE, TpGesture.STRIP_SCROLL -> {
+                handler.removeCallbacks(tpLongPressRunnable)
+                if (tpLeftHeld) return
+                val firstId = tpActiveId
+                val firstIndex = ev.findPointerIndex(firstId)
+                if (firstIndex < 0) return
+                tpGesture = TpGesture.TWO_SCROLL
+                tpScrollA = firstId
+                tpScrollB = newId
+                tpLastAX = ev.getX(firstIndex); tpLastAY = ev.getY(firstIndex)
+                tpLastBX = x; tpLastBY = y
+                tpScrollRemX = 0f; tpScrollRemY = 0f
+                tpScrollSent = false
+                tpTotalDist = 0f
+                tpDownTime = ev.eventTime
+                resetTpVelocity(ev.eventTime)
+                tpActiveId = -1
+            }
+            TpGesture.CLICK -> {
+                val comp = tpComp ?: return
+                if (tpMovePointerId == -1 && tpZone(comp, x, y) == TpZone.MOVE) {
+                    tpMovePointerId = newId
+                    tpLastX = x; tpLastY = y
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun remainingPointerId(ev: MotionEvent, excludedId: Int): Int {
+        for (i in 0 until ev.pointerCount) {
+            val id = ev.getPointerId(i)
+            if (id != excludedId) return id
+        }
+        return -1
+    }
+
+    private fun handleTrackpadPointerUp(ev: MotionEvent) {
+        val liftedId = ev.getPointerId(ev.actionIndex)
+        when (tpGesture) {
+            TpGesture.TWO_SCROLL -> {
+                if (ev.pointerCount == 2) {
+                    if (!tpScrollSent && tpTotalDist < 24f && ev.eventTime - tpDownTime < 250L) {
+                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        onMouseTap?.invoke("right")
+                        tpScrollSent = true // suppress a following left tap
+                    }
+                    val remainingId = remainingPointerId(ev, liftedId)
+                    tpScrollA = -1; tpScrollB = -1
+                    if (remainingId == -1) {
+                        tpGesture = TpGesture.NONE
+                        return
+                    }
+                    val idx = ev.findPointerIndex(remainingId)
+                    if (idx < 0) return
+                    val x = ev.getX(idx); val y = ev.getY(idx)
+                    tpActiveId = remainingId
+                    tpLastX = x; tpLastY = y
+                    tpDownTime = ev.eventTime
+                    tpTotalDist = 0f
+                    val comp = tpComp
+                    if (comp != null) {
+                        when (tpZone(comp, x, y)) {
+                            TpZone.STRIP -> tpGesture = TpGesture.STRIP_SCROLL
+                            TpZone.CLICK_L -> {
+                                tpGesture = TpGesture.CLICK; tpClickSide = 1
+                                onMouseButton?.invoke("left", true)
+                            }
+                            TpZone.CLICK_R -> {
+                                tpGesture = TpGesture.CLICK; tpClickSide = 2
+                                onMouseButton?.invoke("right", true)
+                            }
+                            TpZone.MOVE -> tpGesture = TpGesture.MOVE
+                        }
+                    } else {
+                        tpGesture = TpGesture.MOVE
+                    }
+                    invalidate()
+                    return
+                }
+                if (liftedId == tpScrollA || liftedId == tpScrollB) {
+                    val other = if (liftedId == tpScrollA) tpScrollB else tpScrollA
+                    var replacement = -1
+                    for (i in 0 until ev.pointerCount) {
+                        val id = ev.getPointerId(i)
+                        if (id != liftedId && id != other) { replacement = id; break }
+                    }
+                    if (replacement == -1) {
+                        tpGesture = TpGesture.NONE; tpScrollA = -1; tpScrollB = -1
+                    } else if (liftedId == tpScrollA) {
+                        tpScrollA = replacement
+                    } else {
+                        tpScrollB = replacement
+                    }
+                }
+            }
+            TpGesture.CLICK -> {
+                if (liftedId == tpMovePointerId) tpMovePointerId = -1
+                if (liftedId == tpActiveId) {
+                    if (tpClickSide == 1) onMouseButton?.invoke("left", false)
+                    if (tpClickSide == 2) onMouseButton?.invoke("right", false)
+                    tpClickSide = 0
+                    val remainingId = remainingPointerId(ev, liftedId)
+                    if (remainingId == -1) {
+                        tpGesture = TpGesture.NONE
+                    } else {
+                        val idx = ev.findPointerIndex(remainingId)
+                        if (idx >= 0) {
+                            tpActiveId = remainingId
+                            tpLastX = ev.getX(idx); tpLastY = ev.getY(idx)
+                            tpDownTime = ev.eventTime
+                            tpTotalDist = 0f
+                            tpGesture = TpGesture.MOVE
+                        }
+                    }
+                    invalidate()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun finishTrackpad(ev: MotionEvent, cancelled: Boolean) {
+        handler.removeCallbacks(tpLongPressRunnable)
+        val wasScroll = tpGesture == TpGesture.STRIP_SCROLL ||
+            tpGesture == TpGesture.TWO_SCROLL || tpScrollSent
+        val vx = tpVelX
+        val vy = tpVelY
+        val recent = tpLastScrollTime != 0L && ev.eventTime - tpLastScrollTime <= 150L
+        when (tpGesture) {
+            TpGesture.MOVE -> {
+                if (tpLeftHeld) {
+                    onMouseButton?.invoke("left", false)
+                } else if (!cancelled && !tpScrollSent && tpTotalDist < 24f &&
+                    ev.eventTime - tpDownTime < 250L
+                ) {
+                    onMouseTap?.invoke("left")
+                }
+            }
+            TpGesture.CLICK -> {
+                if (tpClickSide == 1) onMouseButton?.invoke("left", false)
+                if (tpClickSide == 2) onMouseButton?.invoke("right", false)
+            }
+            else -> Unit
+        }
+        resetTpState()
+        if (!cancelled && wasScroll && recent) startScrollFling(vx, vy)
     }
 
     private fun toggleSettingsMode() {
@@ -813,6 +1289,8 @@ class GridPadView @JvmOverloads constructor(
             paletteOpen = false
             dragComp = null
             addDef = null
+            stopScrollFling()
+            resetTpState()
         }
         invalidate()
     }
