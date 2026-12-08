@@ -654,6 +654,8 @@ class GridPadView @JvmOverloads constructor(
 
     private fun drawPalette(canvas: Canvas) {
         if (!settingsMode || !paletteOpen) return
+        // ドラッグ中はLISTを隠して配置先を見通せるようにする
+        if (addDef != null || dragComp != null) return
         val pr = paletteRect()
         val alpha = if (addDef != null || paletteDeciding) 115 else 255
         val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
