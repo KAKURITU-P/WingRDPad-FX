@@ -74,7 +74,7 @@ class GridPadView @JvmOverloads constructor(
         private const val COLS = 20
         private const val ROWS = 24
         private const val PREFS = "vol2_prototype"
-        private const val KEY_STATE = "state_v3"
+        private const val KEY_STATE = "state_v4"
     }
 
     private val density = resources.displayMetrics.density
@@ -86,7 +86,7 @@ class GridPadView @JvmOverloads constructor(
     private var paletteScroll = 0f
 
     private var layouts: LinkedHashMap<String, MutableList<Comp>> = LinkedHashMap()
-    private var activeLayout: String = "既定"
+    private var activeLayout: String = ""
     private var components: MutableList<Comp> = mutableListOf()
 
     private var pressedComp: Comp? = null
@@ -211,24 +211,86 @@ class GridPadView @JvmOverloads constructor(
     private var paletteStartScroll = 0f
 
     private val paletteDefs: List<PaletteDef> = buildList {
-        add(PaletteDef(CompType.TRACKPAD, "トラックパッド", "縦12 × 横16", 16, 12))
-        add(PaletteDef(CompType.TRACKPAD_SCROLL, "トラックパッド＋スクロール", "縦12 × 横20", 20, 12))
+        add(PaletteDef(CompType.TRACKPAD, context.getString(R.string.palette_trackpad), context.getString(R.string.palette_size, 12, 16), 16, 12))
+        add(PaletteDef(CompType.TRACKPAD_SCROLL, context.getString(R.string.palette_trackpad_scroll), context.getString(R.string.palette_size, 12, 20), 20, 12))
         val baseSizes = listOf(
             1 to 1, 1 to 2, 1 to 4, 1 to 5, 1 to 10,
             2 to 1, 2 to 2, 2 to 4, 2 to 5, 2 to 10,
             3 to 1, 3 to 2, 3 to 4, 3 to 5, 3 to 10,
         )
         for ((h, w) in baseSizes) {
-            add(PaletteDef(CompType.KEY, "キー", "縦${h * 2} × 横${w * 2}", w * 2, h * 2))
+            add(PaletteDef(CompType.KEY, context.getString(R.string.palette_key), context.getString(R.string.palette_size, h * 2, w * 2), w * 2, h * 2))
         }
     }
 
+    // Stable IDs for system keys; display labels come from string resources.
     private val systemKeyOptions = listOf(
+        "enter", "space", "esc", "tab", "backspace", "delete",
+        "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+        "arrow_up", "arrow_down", "arrow_left", "arrow_right", "page_up", "page_down", "home", "end",
+        "ctrl", "shift", "alt", "left_click", "right_click", "wheel_up", "wheel_down",
+    )
+
+    private fun systemLabel(id: String): String = context.getString(
+        when (id) {
+            "enter" -> R.string.sys_enter
+            "space" -> R.string.sys_space
+            "esc" -> R.string.sys_esc
+            "tab" -> R.string.sys_tab
+            "backspace" -> R.string.sys_backspace
+            "delete" -> R.string.sys_delete
+            "f1" -> R.string.sys_f1
+            "f2" -> R.string.sys_f2
+            "f3" -> R.string.sys_f3
+            "f4" -> R.string.sys_f4
+            "f5" -> R.string.sys_f5
+            "f6" -> R.string.sys_f6
+            "f7" -> R.string.sys_f7
+            "f8" -> R.string.sys_f8
+            "f9" -> R.string.sys_f9
+            "f10" -> R.string.sys_f10
+            "f11" -> R.string.sys_f11
+            "f12" -> R.string.sys_f12
+            "arrow_up" -> R.string.sys_arrow_up
+            "arrow_down" -> R.string.sys_arrow_down
+            "arrow_left" -> R.string.sys_arrow_left
+            "arrow_right" -> R.string.sys_arrow_right
+            "page_up" -> R.string.sys_page_up
+            "page_down" -> R.string.sys_page_down
+            "home" -> R.string.sys_home
+            "end" -> R.string.sys_end
+            "ctrl" -> R.string.sys_ctrl
+            "shift" -> R.string.sys_shift
+            "alt" -> R.string.sys_alt
+            "left_click" -> R.string.sys_left_click
+            "right_click" -> R.string.sys_right_click
+            "wheel_up" -> R.string.sys_wheel_up
+            "wheel_down" -> R.string.sys_wheel_down
+            else -> R.string.sys_enter
+        }
+    )
+
+    private val legacySystemLabels = listOf(
         "Enter", "Space", "Esc", "Tab", "Backspace", "Delete",
         "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
         "↑", "↓", "←", "→", "PageUp", "PageDown", "Home", "End",
         "Ctrl", "Shift", "Alt", "左クリック", "右クリック", "ホイール上", "ホイール下",
     )
+
+    private fun normalizeSystemValue(value: String): String {
+        if (systemKeyOptions.contains(value)) return value
+        val idx = legacySystemLabels.indexOf(value)
+        return if (idx >= 0) systemKeyOptions[idx] else value
+    }
+
+    private fun refreshCompLabels(list: List<Comp>) {
+        for (comp in list) {
+            if (comp.entries.isEmpty()) continue
+            comp.label = comp.entries.joinToString("+") { entry ->
+                if (entry.kind == "text") entry.value else systemLabel(entry.value)
+            }
+        }
+    }
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -351,14 +413,18 @@ class GridPadView @JvmOverloads constructor(
                         }
                         val comp = Comp(
                             type,
-                            o.optString("label", "キー"),
+                            o.optString("label", context.getString(R.string.palette_key)),
                             o.optInt("x"), o.optInt("y"), o.optInt("w", 2), o.optInt("h", 2),
                         )
                         val entries = o.optJSONArray("entries")
                         if (entries != null) {
                             for (j in 0 until entries.length()) {
                                 val e = entries.optJSONObject(j) ?: continue
-                                comp.entries.add(Entry(e.optString("kind"), e.optString("value")))
+                                val kind = e.optString("kind")
+                                val rawValue = e.optString("value")
+                                comp.entries.add(
+                                    Entry(kind, if (kind == "system") normalizeSystemValue(rawValue) else rawValue)
+                                )
                             }
                         }
                         if (comp.w > 0 && comp.h > 0) list.add(comp)
@@ -370,13 +436,15 @@ class GridPadView @JvmOverloads constructor(
                     val savedActive = root.optString("active", "")
                     activeLayout = if (loaded.containsKey(savedActive)) savedActive else loaded.keys.first()
                     components = cloneComponents(layouts.getValue(activeLayout))
+                    refreshCompLabels(components)
                     return
                 }
             } catch (_: Exception) {
             }
         }
-        layouts = linkedMapOf("既定" to defaultComponents())
-        activeLayout = "既定"
+        val defaultName = context.getString(R.string.preset_default_label)
+        layouts = linkedMapOf(defaultName to defaultComponents())
+        activeLayout = defaultName
         components = cloneComponents(layouts.getValue(activeLayout))
     }
 
@@ -527,7 +595,7 @@ class GridPadView @JvmOverloads constructor(
             fillPaint.color = Color.WHITE
             canvas.drawRect(r, fillPaint)
             textPaint.textSize = dp(13)
-            drawCentered(canvas, "プリセット: $activeLayout", r.centerX(), r.centerY(), textPaint, r.width() - dp(8))
+            drawCentered(canvas, context.getString(R.string.top_preset, activeLayout), r.centerX(), r.centerY(), textPaint, r.width() - dp(8))
         }
 
         if (settingsMode) {
@@ -535,7 +603,7 @@ class GridPadView @JvmOverloads constructor(
                 fillPaint.color = Color.WHITE
                 canvas.drawRect(r, fillPaint)
                 textPaint.textSize = dp(12)
-                drawCentered(canvas, "編集", r.centerX(), r.centerY(), textPaint, r.width() - dp(4))
+                drawCentered(canvas, context.getString(R.string.top_edit), r.centerX(), r.centerY(), textPaint, r.width() - dp(4))
             }
             addRect().let { r ->
                 val isMoveDrag = dragComp != null
@@ -551,7 +619,7 @@ class GridPadView @JvmOverloads constructor(
                     else -> Color.rgb(26, 32, 39)
                 }
                 textPaint.textSize = dp(12)
-                drawCentered(canvas, if (isMoveDrag) "削除" else "追加", r.centerX(), r.centerY(), textPaint, r.width() - dp(4))
+                drawCentered(canvas, context.getString(if (isMoveDrag) R.string.top_delete else R.string.top_add), r.centerX(), r.centerY(), textPaint, r.width() - dp(4))
                 textPaint.color = Color.rgb(26, 32, 39)
             }
         }
@@ -561,7 +629,7 @@ class GridPadView @JvmOverloads constructor(
             canvas.drawRect(r, fillPaint)
             textPaint.color = if (settingsMode) Color.WHITE else Color.rgb(26, 32, 39)
             textPaint.textSize = dp(13)
-            drawCentered(canvas, "設定", r.centerX(), r.centerY(), textPaint, r.width() - dp(8))
+            drawCentered(canvas, context.getString(R.string.top_settings), r.centerX(), r.centerY(), textPaint, r.width() - dp(8))
             textPaint.color = Color.rgb(26, 32, 39)
         }
 
@@ -680,7 +748,7 @@ class GridPadView @JvmOverloads constructor(
         smallPaint.typeface = Typeface.DEFAULT_BOLD
         smallPaint.textSize = dp(13)
         smallPaint.color = Color.rgb(26, 32, 39)
-        canvas.drawText("部品LIST（ドラッグで配置）", pr.left + dp(10), pr.top + dp(24), smallPaint)
+        canvas.drawText(context.getString(R.string.palette_title), pr.left + dp(10), pr.top + dp(24), smallPaint)
         smallPaint.textAlign = Paint.Align.CENTER
         smallPaint.alpha = 255
 
@@ -914,7 +982,7 @@ class GridPadView @JvmOverloads constructor(
                 val cw = cellW(); val ch = cellH()
                 val targetX = clampInt(cellX(px) - def.w / 2, 0, COLS - def.w)
                 val targetY = clampInt(cellY(py) - def.h / 2, 2, ROWS - def.h)
-                val label = if (def.type == CompType.KEY) "キー" else "TRACKPAD"
+                val label = if (def.type == CompType.KEY) context.getString(R.string.palette_key) else "TRACKPAD"
                 if (isValid(targetX, targetY, def.w, def.h, null)) {
                     components.add(Comp(def.type, label, targetX, targetY, def.w, def.h))
                 } else {
@@ -1348,12 +1416,17 @@ class GridPadView @JvmOverloads constructor(
     // ---------- dialogs ----------
 
     private fun initialEntries(comp: Comp): List<Entry> {
-        if (comp.entries.isNotEmpty()) return comp.entries.map { Entry(it.kind, it.value) }
+        if (comp.entries.isNotEmpty()) {
+            return comp.entries.map {
+                Entry(it.kind, if (it.kind == "system") normalizeSystemValue(it.value) else it.value)
+            }
+        }
         val current = comp.label
         if (Regex("^[A-Z0-9]{1,3}$").matches(current)) {
             return current.map { Entry("text", it.toString()) }
         }
-        if (systemKeyOptions.contains(current)) return listOf(Entry("system", current))
+        val sid = normalizeSystemValue(current)
+        if (systemKeyOptions.contains(sid)) return listOf(Entry("system", sid))
         return emptyList()
     }
 
@@ -1369,7 +1442,7 @@ class GridPadView @JvmOverloads constructor(
 
         for (i in 0 until 3) {
             val title = TextView(context).apply {
-                text = "キー${i + 1}"
+                text = context.getString(R.string.assign_slot, i + 1)
                 textSize = 12f
                 setTextColor(Color.rgb(90, 107, 122))
                 typeface = Typeface.DEFAULT_BOLD
@@ -1378,17 +1451,17 @@ class GridPadView @JvmOverloads constructor(
             root.addView(title)
 
             val typeSpinner = Spinner(context).apply {
-                adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, listOf("なし", "特殊キー", "アルファベット・数字")).apply {
+                adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, listOf(context.getString(R.string.assign_none), context.getString(R.string.assign_system), context.getString(R.string.assign_text))).apply {
                     setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                 }
             }
             val sysSpinner = Spinner(context).apply {
-                adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, systemKeyOptions).apply {
+                adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, systemKeyOptions.map { systemLabel(it) }).apply {
                     setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                 }
             }
             val textEdit = EditText(context).apply {
-                hint = "A-Z / 0-9"
+                hint = context.getString(R.string.assign_text_hint)
                 filters = arrayOf(InputFilter.LengthFilter(1))
                 addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -1435,7 +1508,7 @@ class GridPadView @JvmOverloads constructor(
         }
 
         val hint = TextView(context).apply {
-            text = "最大3つまで組み合わせて送ります。"
+            text = context.getString(R.string.assign_hint)
             textSize = 12f
             setTextColor(Color.rgb(90, 107, 122))
             setPadding(0, dp(10).toInt(), 0, 0)
@@ -1444,13 +1517,13 @@ class GridPadView @JvmOverloads constructor(
 
         val scroll = ScrollView(context).apply { addView(root) }
         AlertDialog.Builder(context)
-            .setTitle("キー割り当て")
+            .setTitle(R.string.assign_title)
             .setView(scroll)
-            .setPositiveButton("決定") { _, _ ->
+            .setPositiveButton(android.R.string.ok) { _, _ ->
                 val entries = mutableListOf<Entry>()
                 for (i in 0 until 3) {
                     when (typeSpinners[i].selectedItemPosition) {
-                        1 -> entries.add(Entry("system", sysSpinners[i].selectedItem.toString()))
+                        1 -> entries.add(Entry("system", systemKeyOptions[sysSpinners[i].selectedItemPosition]))
                         2 -> {
                             val v = textEdits[i].text.toString().uppercase()
                                 .filter { it in 'A'..'Z' || it in '0'..'9' }.take(1)
@@ -1460,11 +1533,15 @@ class GridPadView @JvmOverloads constructor(
                 }
                 comp.entries.clear()
                 comp.entries.addAll(entries.map { Entry(it.kind, it.value) })
-                comp.label = if (entries.isEmpty()) "キー" else entries.joinToString("+") { it.value }
+                comp.label = if (entries.isEmpty()) {
+                    context.getString(R.string.palette_key)
+                } else {
+                    entries.joinToString("+") { if (it.kind == "text") it.value else systemLabel(it.value) }
+                }
                 saveState()
                 invalidate()
             }
-            .setNegativeButton("キャンセル", null)
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
@@ -1473,7 +1550,7 @@ class GridPadView @JvmOverloads constructor(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16).toInt(), dp(12).toInt(), dp(16).toInt(), dp(12).toInt())
         }
-        val nameEdit = EditText(context).apply { hint = "配置名（例: 片手用）" }
+        val nameEdit = EditText(context).apply { hint = context.getString(R.string.layout_name_hint) }
         root.addView(nameEdit)
 
         val listContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -1504,7 +1581,7 @@ class GridPadView @JvmOverloads constructor(
         }
 
         val saveBtn = Button(context).apply {
-            text = "現在の配置を保存"
+            text = context.getString(R.string.save_layout)
             setOnClickListener {
                 val name = nameEdit.text.toString().trim().ifEmpty { activeLayout }
                 layouts[name] = cloneComponents(components)
@@ -1515,10 +1592,10 @@ class GridPadView @JvmOverloads constructor(
             }
         }
         val deleteBtn = Button(context).apply {
-            text = "選択中を削除"
+            text = context.getString(R.string.delete_layout)
             setOnClickListener {
                 if (layouts.size <= 1) {
-                    Toast.makeText(context, "配置は最低1つ必要です", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.layout_required, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 layouts.remove(activeLayout)
@@ -1532,7 +1609,7 @@ class GridPadView @JvmOverloads constructor(
         root.addView(saveBtn)
         root.addView(deleteBtn)
         val listTitle = TextView(context).apply {
-            text = "配置一覧"
+            text = context.getString(R.string.layout_list)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(14).toInt(), 0, dp(4).toInt())
@@ -1543,9 +1620,9 @@ class GridPadView @JvmOverloads constructor(
 
         val scroll = ScrollView(context).apply { addView(root) }
         AlertDialog.Builder(context)
-            .setTitle("プリセット編集")
+            .setTitle(R.string.preset_edit_title)
             .setView(scroll)
-            .setNegativeButton("閉じる", null)
+            .setNegativeButton(R.string.close, null)
             .show()
     }
 }

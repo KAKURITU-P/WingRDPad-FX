@@ -22,39 +22,39 @@ class MainActivity : Activity() {
         private data class SystemKey(val sc: Int, val ext: Boolean = false, val mouse: String? = null)
 
         private val systemKeys: Map<String, SystemKey> = mapOf(
-            "Enter" to SystemKey(0x1C),
-            "Space" to SystemKey(0x39),
-            "Esc" to SystemKey(0x01),
-            "Tab" to SystemKey(0x0F),
-            "Backspace" to SystemKey(0x0E),
-            "Delete" to SystemKey(0x53, ext = true),
-            "F1" to SystemKey(0x3B),
-            "F2" to SystemKey(0x3C),
-            "F3" to SystemKey(0x3D),
-            "F4" to SystemKey(0x41),
-            "F5" to SystemKey(0x3F),
-            "F6" to SystemKey(0x40),
-            "F7" to SystemKey(0x41),
-            "F8" to SystemKey(0x42),
-            "F9" to SystemKey(0x43),
-            "F10" to SystemKey(0x44),
-            "F11" to SystemKey(0x57),
-            "F12" to SystemKey(0x58),
-            "↑" to SystemKey(0x48, ext = true),
-            "↓" to SystemKey(0x50, ext = true),
-            "←" to SystemKey(0x4B, ext = true),
-            "→" to SystemKey(0x4D, ext = true),
-            "PageUp" to SystemKey(0x49, ext = true),
-            "PageDown" to SystemKey(0x51, ext = true),
-            "Home" to SystemKey(0x47, ext = true),
-            "End" to SystemKey(0x4F, ext = true),
-            "Ctrl" to SystemKey(0x1D),
-            "Shift" to SystemKey(0x2A),
-            "Alt" to SystemKey(0x38),
-            "左クリック" to SystemKey(0, mouse = "left"),
-            "右クリック" to SystemKey(0, mouse = "right"),
-            "ホイール上" to SystemKey(0, mouse = "wheel_up"),
-            "ホイール下" to SystemKey(0, mouse = "wheel_down"),
+            "enter" to SystemKey(0x1C),
+            "space" to SystemKey(0x39),
+            "esc" to SystemKey(0x01),
+            "tab" to SystemKey(0x0F),
+            "backspace" to SystemKey(0x0E),
+            "delete" to SystemKey(0x53, ext = true),
+            "f1" to SystemKey(0x3B),
+            "f2" to SystemKey(0x3C),
+            "f3" to SystemKey(0x3D),
+            "f4" to SystemKey(0x41),
+            "f5" to SystemKey(0x3F),
+            "f6" to SystemKey(0x40),
+            "f7" to SystemKey(0x41),
+            "f8" to SystemKey(0x42),
+            "f9" to SystemKey(0x43),
+            "f10" to SystemKey(0x44),
+            "f11" to SystemKey(0x57),
+            "f12" to SystemKey(0x58),
+            "arrow_up" to SystemKey(0x48, ext = true),
+            "arrow_down" to SystemKey(0x50, ext = true),
+            "arrow_left" to SystemKey(0x4B, ext = true),
+            "arrow_right" to SystemKey(0x4D, ext = true),
+            "page_up" to SystemKey(0x49, ext = true),
+            "page_down" to SystemKey(0x51, ext = true),
+            "home" to SystemKey(0x47, ext = true),
+            "end" to SystemKey(0x4F, ext = true),
+            "ctrl" to SystemKey(0x1D),
+            "shift" to SystemKey(0x2A),
+            "alt" to SystemKey(0x38),
+            "left_click" to SystemKey(0, mouse = "left"),
+            "right_click" to SystemKey(0, mouse = "right"),
+            "wheel_up" to SystemKey(0, mouse = "wheel_up"),
+            "wheel_down" to SystemKey(0, mouse = "wheel_down"),
         )
 
         private val textScanCodes: Map<Char, Int> = mapOf(
@@ -69,6 +69,10 @@ class MainActivity : Activity() {
         )
 
         private val MODIFIER_CODES = setOf(0x1D, 0x2A, 0x38)
+    }
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +120,11 @@ class MainActivity : Activity() {
         try {
             val event = JSONObject(json)
             if (event.optString("t") != "config") return
+            val language = LocaleHelper.normalize(
+                event.optString("uiLanguage", LocaleHelper.FOLLOW_SYSTEM)
+            )
+            val languageChanged = language != LocaleHelper.uiLanguage(this)
+            LocaleHelper.setUiLanguage(this, language)
             val cursorSpeed = event.optDouble("cursorSpeed", 1.0).toFloat()
             val scrollSpeed = event.optDouble("scrollSpeed", 1.0).toFloat()
             val naturalScroll = event.optBoolean("naturalScroll", false)
@@ -126,6 +135,7 @@ class MainActivity : Activity() {
                 padView.naturalScroll = naturalScroll
                 padView.scrollInertia = scrollInertia
                 if (!scrollInertia) padView.stopScrollFling()
+                if (languageChanged) recreate()
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to parse config: ${e.message}")

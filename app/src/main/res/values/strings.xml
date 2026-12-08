@@ -1,4 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WingRDPad\n[2.FLX UI]</string>
+    <string name="preset_default_label">Default</string>
+
+    <string name="top_preset">Preset: %1$s</string>
+    <string name="top_edit">Edit</string>
+    <string name="top_add">Add</string>
+    <string name="top_delete">Delete</string>
+    <string name="top_settings">Settings</string>
+
+    <string name="palette_title">Parts (drag to place)</string>
+    <string name="palette_trackpad">Trackpad</string>
+    <string name="palette_trackpad_scroll">Trackpad + Scroll</string>
+    <string name="palette_key">Key</string>
+    <string name="palette_size">H%1$d × W%2$d</string>
+
+    <string name="preset_edit_title">Edit presets</string>
+    <string name="layout_name_hint">Layout name (e.g. One-handed)</string>
+    <string name="save_layout">Save current layout</string>
+    <string name="delete_layout">Delete selected</string>
+    <string name="layout_list">Layouts</string>
+    <string name="close">Close</string>
+    <string name="layout_required">At least one layout is required</string>
+
+    <string name="assign_title">Key assignment</string>
+    <string name="assign_slot">Key %1$d</string>
+    <string name="assign_none">None</string>
+    <string name="assign_system">System key</string>
+    <string name="assign_text">Letters / Numbers</string>
+    <string name="assign_text_hint">A-Z / 0-9</string>
+    <string name="assign_hint">Up to 3 keys can be combined. Modifiers are sent as down → normal keys → up.</string>
+
+    <string name="sys_enter">Enter</string>
+    <string name="sys_space">Space</string>
+    <string name="sys_esc">Esc</string>
+    <string name="sys_tab">Tab</string>
+    <string name="sys_backspace">Backspace</string>
+    <string name="sys_delete">Delete</string>
+    <string name="sys_f1">F1</string>
+    <string name="sys_f2">F2</string>
+    <string name="sys_f3">F3</string>
+    <string name="sys_f4">F4</string>
+    <string name="sys_f5">F5</string>
+    <string name="sys_f6">F6</string>
+    <string name="sys_f7">F7</string>
+    <string name="sys_f8">F8</string>
+    <string name="sys_f9">F9</string>
+    <string name="sys_f10">F10</string>
+    <string name="sys_f11">F11</string>
+    <string name="sys_f12">F12</string>
+    <string name="sys_arrow_up">↑</string>
+    <string name="sys_arrow_down">↓</string>
+    <string name="sys_arrow_left">←</string>
+    <string name="sys_arrow_right">→</string>
+    <string name="sys_page_up">PageUp</string>
+    <string name="sys_page_down">PageDown</string>
+    <string name="sys_home">Home</string>
+    <string name="sys_end">End</string>
+    <string name="sys_ctrl">Ctrl</string>
+    <string name="sys_shift">Shift</string>
+    <string name="sys_alt">Alt</string>
+    <string name="sys_left_click">Left click</string>
+    <string name="sys_right_click">Right click</string>
+    <string name="sys_wheel_up">Wheel up</string>
+    <string name="sys_wheel_down">Wheel down</string>
 </resources>

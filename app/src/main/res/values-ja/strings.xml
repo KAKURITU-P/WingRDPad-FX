@@ -1,4 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WingRDPad\n[2.自由配置]</string>
+    <string name="preset_default_label">既定</string>
+
+    <string name="top_preset">プリセット: %1$s</string>
+    <string name="top_edit">編集</string>
+    <string name="top_add">追加</string>
+    <string name="top_delete">削除</string>
+    <string name="top_settings">設定</string>
+
+    <string name="palette_title">部品LIST（ドラッグで配置）</string>
+    <string name="palette_trackpad">トラックパッド</string>
+    <string name="palette_trackpad_scroll">トラックパッド＋スクロール</string>
+    <string name="palette_key">キー</string>
+    <string name="palette_size">縦%1$d × 横%2$d</string>
+
+    <string name="preset_edit_title">プリセット編集</string>
+    <string name="layout_name_hint">配置名（例: 片手用）</string>
+    <string name="save_layout">現在の配置を保存</string>
+    <string name="delete_layout">選択中を削除</string>
+    <string name="layout_list">配置一覧</string>
+    <string name="close">閉じる</string>
+    <string name="layout_required">配置は最低1つ必要です</string>
+
+    <string name="assign_title">キー割り当て</string>
+    <string name="assign_slot">キー%1$d</string>
+    <string name="assign_none">なし</string>
+    <string name="assign_system">特殊キー</string>
+    <string name="assign_text">アルファベット・数字</string>
+    <string name="assign_text_hint">A-Z / 0-9</string>
+    <string name="assign_hint">最大3つまで組み合わせて送ります。修飾キーは「修飾down → 通常キーdown/up → 修飾up」の順で送ります。</string>
+
+    <string name="sys_enter">Enter</string>
+    <string name="sys_space">Space</string>
+    <string name="sys_esc">Esc</string>
+    <string name="sys_tab">Tab</string>
+    <string name="sys_backspace">Backspace</string>
+    <string name="sys_delete">Delete</string>
+    <string name="sys_f1">F1</string>
+    <string name="sys_f2">F2</string>
+    <string name="sys_f3">F3</string>
+    <string name="sys_f4">F4</string>
+    <string name="sys_f5">F5</string>
+    <string name="sys_f6">F6</string>
+    <string name="sys_f7">F7</string>
+    <string name="sys_f8">F8</string>
+    <string name="sys_f9">F9</string>
+    <string name="sys_f10">F10</string>
+    <string name="sys_f11">F11</string>
+    <string name="sys_f12">F12</string>
+    <string name="sys_arrow_up">↑</string>
+    <string name="sys_arrow_down">↓</string>
+    <string name="sys_arrow_left">←</string>
+    <string name="sys_arrow_right">→</string>
+    <string name="sys_page_up">PageUp</string>
+    <string name="sys_page_down">PageDown</string>
+    <string name="sys_home">Home</string>
+    <string name="sys_end">End</string>
+    <string name="sys_ctrl">Ctrl</string>
+    <string name="sys_shift">Shift</string>
+    <string name="sys_alt">Alt</string>
+    <string name="sys_left_click">左クリック</string>
+    <string name="sys_right_click">右クリック</string>
+    <string name="sys_wheel_up">ホイール上</string>
+    <string name="sys_wheel_down">ホイール下</string>
 </resources>
