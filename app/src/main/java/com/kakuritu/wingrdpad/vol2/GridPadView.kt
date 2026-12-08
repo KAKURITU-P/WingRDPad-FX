@@ -74,7 +74,7 @@ class GridPadView @JvmOverloads constructor(
         private const val COLS = 20
         private const val ROWS = 23
         private const val PREFS = "vol2_prototype"
-        private const val KEY_STATE = "state_v1"
+        private const val KEY_STATE = "state_v2"
     }
 
     private val density = resources.displayMetrics.density
@@ -267,12 +267,12 @@ class GridPadView @JvmOverloads constructor(
 
     private fun cellW() = width / COLS.toFloat()
     private fun cellH() = height / ROWS.toFloat()
-    private fun topBarHeight() = cellH()
+    private fun topBarHeight() = cellH() * 2f
 
-    private fun presetRect() = RectF(cellW(), 0f, 8 * cellW(), cellH())
-    private fun editRect() = RectF(8 * cellW(), 0f, 11 * cellW(), cellH())
-    private fun addRect() = RectF(11 * cellW(), 0f, 14 * cellW(), cellH())
-    private fun settingsRect() = RectF(14 * cellW(), 0f, width.toFloat(), cellH())
+    private fun presetRect() = RectF(cellW(), 0f, 9 * cellW(), topBarHeight())
+    private fun editRect() = RectF(9 * cellW(), 0f, 12 * cellW(), topBarHeight())
+    private fun addRect() = RectF(12 * cellW(), 0f, 15 * cellW(), topBarHeight())
+    private fun settingsRect() = RectF(15 * cellW(), 0f, width.toFloat(), topBarHeight())
 
     private fun paletteRect(): RectF {
         val left = width * 0.54f
@@ -288,7 +288,7 @@ class GridPadView @JvmOverloads constructor(
         a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
     private fun isValid(x: Int, y: Int, w: Int, h: Int, ignore: Comp?): Boolean {
-        if (x < 0 || y < 1 || x + w > COLS || y + h > ROWS) return false
+        if (x < 0 || y < 2 || x + w > COLS || y + h > ROWS) return false
         val probe = Comp(CompType.KEY, "", x, y, w, h)
         return components.all { it === ignore || !overlaps(probe, it) }
     }
@@ -296,7 +296,7 @@ class GridPadView @JvmOverloads constructor(
     private fun findNearestValid(origX: Int, origY: Int, w: Int, h: Int, ignore: Comp?): Pair<Int, Int>? {
         var best: Pair<Int, Int>? = null
         var bestDist = Int.MAX_VALUE
-        for (yy in 1..(ROWS - h)) {
+        for (yy in 2..(ROWS - h)) {
             for (xx in 0..(COLS - w)) {
                 if (!isValid(xx, yy, w, h, ignore)) continue
                 val dist = abs(xx - origX) + abs(yy - origY)
@@ -319,17 +319,13 @@ class GridPadView @JvmOverloads constructor(
     // ---------- state / persistence ----------
 
     private fun defaultComponents(): MutableList<Comp> = mutableListOf(
-        Comp(CompType.KEY, "ESC", 0, 1, 4, 2),
-        Comp(CompType.KEY, "A", 4, 1, 4, 4),
-        Comp(CompType.KEY, "B", 8, 1, 4, 4),
-        Comp(CompType.KEY, "C", 12, 1, 4, 4),
-        Comp(CompType.KEY, "D", 16, 1, 4, 4),
-        Comp(CompType.KEY, "Enter", 0, 5, 20, 2),
-        Comp(CompType.KEY, "Space", 0, 7, 20, 2),
-        Comp(CompType.KEY, "↑", 12, 9, 2, 2),
-        Comp(CompType.KEY, "↓", 14, 9, 2, 2),
-        Comp(CompType.KEY, "←", 16, 9, 2, 2),
-        Comp(CompType.KEY, "→", 18, 9, 2, 2),
+        Comp(CompType.KEY, "ESC", 0, 2, 4, 2),
+        Comp(CompType.KEY, "A", 4, 2, 4, 4),
+        Comp(CompType.KEY, "B", 8, 2, 4, 4),
+        Comp(CompType.KEY, "C", 12, 2, 4, 4),
+        Comp(CompType.KEY, "D", 16, 2, 4, 4),
+        Comp(CompType.KEY, "Enter", 0, 6, 20, 2),
+        Comp(CompType.KEY, "Space", 0, 8, 20, 2),
         Comp(CompType.TRACKPAD_SCROLL, "TRACKPAD", 0, 11, 20, 12),
     )
 
@@ -500,16 +496,17 @@ class GridPadView @JvmOverloads constructor(
     private fun drawTopBar(canvas: Canvas) {
         val cw = cellW()
         val ch = cellH()
+        val th = topBarHeight()
         fillPaint.color = Color.rgb(217, 228, 238)
-        rect.set(0f, 0f, width.toFloat(), ch)
+        rect.set(0f, 0f, width.toFloat(), th)
         canvas.drawRect(rect, fillPaint)
 
         // separator lines
         fillPaint.color = Color.rgb(168, 184, 200)
         for (i in 1 until COLS) {
             val lx = i * cw
-            if (i == 1 || i == 8 || i == 14) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
-            if (settingsMode && (i == 11)) canvas.drawLine(lx, 0f, lx, ch, fillPaint)
+            if (i == 1 || i == 9 || i == 15) canvas.drawLine(lx, 0f, lx, th, fillPaint)
+            if (settingsMode && (i == 12)) canvas.drawLine(lx, 0f, lx, th, fillPaint)
         }
 
         // status lamp
@@ -523,8 +520,8 @@ class GridPadView @JvmOverloads constructor(
             color = Color.argb(46, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor))
         }
         val cx = cw / 2f
-        val cy = ch / 2f
-        val r = minOf(cw, ch) * 0.18f
+        val cy = th / 2f
+        val r = minOf(cw, th) * 0.18f
         canvas.drawCircle(cx, cy, r * 2.1f, haloPaint)
         canvas.drawCircle(cx, cy, r, lampPaint)
 
@@ -889,7 +886,7 @@ class GridPadView @JvmOverloads constructor(
         val comp = dragComp ?: return
         dragOverAdd = addRect().contains(px, py)
         val nx = clampInt(cellX(px) - dragCellDx, 0, COLS - comp.w)
-        val ny = clampInt(cellY(py) - dragCellDy, 1, ROWS - comp.h)
+        val ny = clampInt(cellY(py) - dragCellDy, 2, ROWS - comp.h)
         comp.x = nx
         comp.y = ny
         dragVisualX = px - dragGrabPxX
@@ -910,7 +907,7 @@ class GridPadView @JvmOverloads constructor(
             if (!cancelled && !overAdd) {
                 val cw = cellW(); val ch = cellH()
                 val targetX = clampInt(cellX(px) - def.w / 2, 0, COLS - def.w)
-                val targetY = clampInt(cellY(py) - def.h / 2, 1, ROWS - def.h)
+                val targetY = clampInt(cellY(py) - def.h / 2, 2, ROWS - def.h)
                 val label = if (def.type == CompType.KEY) "キー" else "TRACKPAD"
                 if (isValid(targetX, targetY, def.w, def.h, null)) {
                     components.add(Comp(def.type, label, targetX, targetY, def.w, def.h))
