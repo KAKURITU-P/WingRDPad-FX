@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+app/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+
+# Local machine configuration
+local.properties
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
