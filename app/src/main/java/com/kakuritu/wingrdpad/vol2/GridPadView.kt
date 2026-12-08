@@ -245,7 +245,7 @@ class GridPadView @JvmOverloads constructor(
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(2).coerceAtLeast(1.5f)
-        color = Color.rgb(51, 64, 79)
+        color = Color.rgb(138, 151, 165)
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -462,7 +462,7 @@ class GridPadView @JvmOverloads constructor(
                 tmpRect.set(comp.x * cw, comp.y * ch, (comp.x + comp.w) * cw, (comp.y + comp.h) * ch)
                 borderPaint.color = Color.rgb(210, 59, 59)
                 canvas.drawRoundRect(tmpRect, dp(6), dp(6), borderPaint)
-                borderPaint.color = Color.rgb(51, 64, 79)
+                borderPaint.color = Color.rgb(138, 151, 165)
             }
         }
 
@@ -502,7 +502,8 @@ class GridPadView @JvmOverloads constructor(
         canvas.drawRect(rect, fillPaint)
 
         // separator lines
-        fillPaint.color = Color.rgb(168, 184, 200)
+        fillPaint.color = Color.rgb(138, 151, 165)
+        fillPaint.strokeWidth = dpF(1.5f)
         for (i in 1 until COLS) {
             val lx = i * cw
             if (i == 1 || i == 9 || i == 15) canvas.drawLine(lx, 0f, lx, th, fillPaint)
@@ -610,8 +611,7 @@ class GridPadView @JvmOverloads constructor(
                 canvas.drawRect(tmpRect, fillPaint)
                 smallPaint.textSize = dp(11)
                 smallPaint.color = Color.rgb(26, 32, 39)
-                drawCentered(canvas, "L", leftPx + mainW / 4f, clickTop + clickH / 2f, smallPaint, mainW / 2f - dp(6))
-                drawCentered(canvas, "R", leftPx + mainW * 0.75f, clickTop + clickH / 2f, smallPaint, mainW / 2f - dp(6))
+                canvas.drawLine(leftPx + mainW / 2f, clickTop, leftPx + mainW / 2f, topPx + hPx, borderPaint)
 
                 if (hasStrip) {
                     tmpRect.set(leftPx + mainW, topPx, leftPx + wPx, topPx + hPx)
@@ -667,7 +667,7 @@ class GridPadView @JvmOverloads constructor(
             this.alpha = alpha
             style = Paint.Style.STROKE
             strokeWidth = dp(2)
-            color = Color.rgb(51, 64, 79)
+            color = Color.rgb(138, 151, 165)
         }
         canvas.drawRect(pr, border)
 
@@ -697,7 +697,7 @@ class GridPadView @JvmOverloads constructor(
                 this.alpha = alpha
                 style = Paint.Style.STROKE
                 strokeWidth = dpF(1.5f)
-                color = Color.rgb(51, 64, 79)
+                color = Color.rgb(138, 151, 165)
             }
             canvas.drawRoundRect(itemRect, dp(8), dp(8), itemBorder)
             smallPaint.alpha = alpha
