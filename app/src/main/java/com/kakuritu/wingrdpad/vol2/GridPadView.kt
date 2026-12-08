@@ -655,7 +655,7 @@ class GridPadView @JvmOverloads constructor(
     private fun drawPalette(canvas: Canvas) {
         if (!settingsMode || !paletteOpen) return
         val pr = paletteRect()
-        val alpha = if (addDef != null) 115 else 255
+        val alpha = if (addDef != null || paletteDeciding) 115 else 255
         val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.alpha = alpha
             color = Color.WHITE
