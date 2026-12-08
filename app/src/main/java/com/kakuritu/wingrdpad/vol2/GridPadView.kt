@@ -501,14 +501,7 @@ class GridPadView @JvmOverloads constructor(
         rect.set(0f, 0f, width.toFloat(), th)
         canvas.drawRect(rect, fillPaint)
 
-        // separator lines
-        fillPaint.color = Color.rgb(138, 151, 165)
-        fillPaint.strokeWidth = dpF(1.5f)
-        for (i in 1 until COLS) {
-            val lx = i * cw
-            if (i == 1 || i == 9 || i == 15) canvas.drawLine(lx, 0f, lx, th, fillPaint)
-            if (settingsMode && (i == 12)) canvas.drawLine(lx, 0f, lx, th, fillPaint)
-        }
+        // separator lines are drawn after the buttons below
 
         // status lamp
         val lampColor = when (connectionState) {
@@ -570,6 +563,17 @@ class GridPadView @JvmOverloads constructor(
             textPaint.textSize = dp(13)
             drawCentered(canvas, "設定", r.centerX(), r.centerY(), textPaint, r.width() - dp(8))
             textPaint.color = Color.rgb(26, 32, 39)
+        }
+
+        // gray separators between the top-row buttons (drawn on top)
+        val sepPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(138, 151, 165)
+            strokeWidth = dpF(1.5f)
+        }
+        val separators = if (settingsMode) listOf(1, 9, 12, 15) else listOf(1, 9, 15)
+        for (i in separators) {
+            val lx = i * cw
+            canvas.drawLine(lx, 0f, lx, th, sepPaint)
         }
     }
 
