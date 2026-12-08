@@ -38,8 +38,8 @@ import kotlin.math.min
 /**
  * Vol.2 generic pad prototype (native).
  *
- * Grid: 20 columns x 23 rows, origin at the top-left.
- * The top row (y = 0) is the system row; the remaining 22 x 20 area is the
+ * Grid: 20 columns x 24 rows, origin at the top-left.
+ * The top two rows are the system row; the remaining 22 x 20 area is the
  * freely placeable canvas. Editing (add / move / delete / assign) is only
  * available in settings mode.
  */
@@ -72,9 +72,9 @@ class GridPadView @JvmOverloads constructor(
 
     companion object {
         private const val COLS = 20
-        private const val ROWS = 23
+        private const val ROWS = 24
         private const val PREFS = "vol2_prototype"
-        private const val KEY_STATE = "state_v2"
+        private const val KEY_STATE = "state_v3"
     }
 
     private val density = resources.displayMetrics.density
@@ -326,7 +326,7 @@ class GridPadView @JvmOverloads constructor(
         Comp(CompType.KEY, "D", 16, 2, 4, 4),
         Comp(CompType.KEY, "Enter", 0, 6, 20, 2),
         Comp(CompType.KEY, "Space", 0, 8, 20, 2),
-        Comp(CompType.TRACKPAD_SCROLL, "TRACKPAD", 0, 11, 20, 12),
+        Comp(CompType.TRACKPAD_SCROLL, "TRACKPAD", 0, 12, 20, 12),
     )
 
     private fun loadStateOrDefault() {
