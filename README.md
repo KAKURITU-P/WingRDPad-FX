@@ -63,6 +63,12 @@ Generated APK: `app\build\outputs\apk\release\WingRDPad-FX.apk`
 
 Distribution builds are signed with the same official release key as WingRDP, using `WINGRDP_RELEASE_*` values in the gitignored `local.properties`.
 
+## Related projects
+
+WingRDPad FX (Vol.2 / FLX UI) is a child project of [WingRDP](https://github.com/KAKURITU-P/WingRDP), the parent project. WingRDP ships the Display app and the official Input app together and defines the input protocol/`config`; this app is a freely arrangeable generic custom Input client that connects over TCP.
+
+Its sister project is [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN) (Vol.1), a visual-novel-specialized custom Input. Both custom Inputs are developed and released independently of WingRDP releases, while sharing the same official release signing key for distribution builds.
+
 ## License
 
 WingRDPad FX is available under the [Apache License 2.0](LICENSE). WingRDP itself is also licensed under the Apache License 2.0 and is treated as a third-party component/license in the notices; see `LICENSE` for both copyright notices.

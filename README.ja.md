@@ -63,6 +63,12 @@ WingRDP Displayのローカル入力サーバー（`127.0.0.1:3390`）へTCP接�
 
 配布用ビルドはWingRDPと同じ正規release署名鍵で署名されます。署名情報はGit管理対象外の `local.properties` の `WINGRDP_RELEASE_*` から読み込まれます。
 
+## 姉妹プロジェクト
+
+WingRDPad FX（Vol.2 / FLX UI）は、親プロジェクトである [WingRDP](https://github.com/KAKURITU-P/WingRDP) の子プロジェクトです。WingRDPはDisplayアプリと公式Inputアプリを一緒にリリースし、入力プロトコル／`config` を定義します。本アプリはそれにTCPで接続する、自由に配置をカスタマイズできる汎用カスタムInputです。
+
+姉妹プロジェクトには、ビジュアルノベル専用の [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN)（Vol.1）があります。どちらのカスタムInputもWingRDP本体のリリースとは独立して開発・リリースされますが、配布ビルドの署名鍵はWingRDPと同じ正規鍵を共用しています。
+
 ## ライセンス
 
 WingRDPad FXは [Apache License 2.0](LICENSE) で公開されています。WingRDP自体もApache License 2.0でライセンスされており、ライセンス表記上はサードパーティコンポーネント／サードパーティライセンスとして扱います。両方の著作権表示は `LICENSE` を参照してください。
