@@ -37,7 +37,7 @@ class MainActivity : Activity() {
             "f1" to SystemKey(0x3B),
             "f2" to SystemKey(0x3C),
             "f3" to SystemKey(0x3D),
-            "f4" to SystemKey(0x41),
+            "f4" to SystemKey(0x3E),
             "f5" to SystemKey(0x3F),
             "f6" to SystemKey(0x40),
             "f7" to SystemKey(0x41),
