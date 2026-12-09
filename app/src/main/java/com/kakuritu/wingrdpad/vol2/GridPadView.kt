@@ -98,6 +98,10 @@ class GridPadView @JvmOverloads constructor(
     var onMouseButton: ((String, Boolean) -> Unit)? = null
     var onMouseScroll: ((Int, Int) -> Unit)? = null
 
+    /** SAF file export/import callbacks supplied by MainActivity. */
+    var onJsonFileExportRequested: ((json: String, filename: String) -> Unit)? = null
+    var onJsonFileImportRequested: (() -> Unit)? = null
+
     /** 0=connecting(gray), 1=connected(green), 2=retrying(red) */
     var connectionState: Int = 0
         set(value) {
@@ -403,33 +407,9 @@ class GridPadView @JvmOverloads constructor(
                 while (names.hasNext()) {
                     val name = names.next()
                     val arr = obj.optJSONArray(name) ?: JSONArray()
-                    val list = mutableListOf<Comp>()
-                    for (i in 0 until arr.length()) {
-                        val o = arr.optJSONObject(i) ?: continue
-                        val type = when (o.optString("type")) {
-                            "trackpad" -> CompType.TRACKPAD
-                            "trackpad-scroll" -> CompType.TRACKPAD_SCROLL
-                            else -> CompType.KEY
-                        }
-                        val comp = Comp(
-                            type,
-                            o.optString("label", context.getString(R.string.palette_key)),
-                            o.optInt("x"), o.optInt("y"), o.optInt("w", 2), o.optInt("h", 2),
-                        )
-                        val entries = o.optJSONArray("entries")
-                        if (entries != null) {
-                            for (j in 0 until entries.length()) {
-                                val e = entries.optJSONObject(j) ?: continue
-                                val kind = e.optString("kind")
-                                val rawValue = e.optString("value")
-                                comp.entries.add(
-                                    Entry(kind, if (kind == "system") normalizeSystemValue(rawValue) else rawValue)
-                                )
-                            }
-                        }
-                        if (comp.w > 0 && comp.h > 0) list.add(comp)
-                    }
-                    if (list.isNotEmpty()) loaded[name] = list
+                    val list = compsFromJson(arr)
+                    // 空の配置もプリセットとして保持する
+                    loaded[name] = list
                 }
                 if (loaded.isNotEmpty()) {
                     layouts = loaded
@@ -448,40 +428,212 @@ class GridPadView @JvmOverloads constructor(
         components = cloneComponents(layouts.getValue(activeLayout))
     }
 
-    private fun saveState() {
-        try {
-            val layoutsObj = JSONObject()
-            for ((name, list) in layouts) {
-                val arr = JSONArray()
-                for (c in list) {
-                    val o = JSONObject()
-                    o.put("type", when (c.type) {
-                        CompType.KEY -> "key"
-                        CompType.TRACKPAD -> "trackpad"
-                        CompType.TRACKPAD_SCROLL -> "trackpad-scroll"
-                    })
-                    o.put("label", c.label)
-                    o.put("x", c.x); o.put("y", c.y); o.put("w", c.w); o.put("h", c.h)
-                    val entries = JSONArray()
-                    for (e in c.entries) {
-                        entries.put(JSONObject().apply {
-                            put("kind", e.kind)
-                            put("value", e.value)
-                        })
-                    }
-                    o.put("entries", entries)
-                    arr.put(o)
-                }
-                layoutsObj.put(name, arr)
+    private fun syncActiveLayout() {
+        layouts[activeLayout] = cloneComponents(components)
+    }
+
+    private fun compToJson(c: Comp): JSONObject {
+        val type = when (c.type) {
+            CompType.KEY -> "key"
+            CompType.TRACKPAD -> "trackpad"
+            CompType.TRACKPAD_SCROLL -> "trackpad-scroll"
+        }
+        val entries = JSONArray()
+        for (e in c.entries.take(3)) {
+            entries.put(JSONObject().apply {
+                put("kind", e.kind)
+                put("value", e.value)
+            })
+        }
+        return JSONObject().apply {
+            put("type", type)
+            put("label", c.label)
+            put("x", c.x)
+            put("y", c.y)
+            put("w", c.w)
+            put("h", c.h)
+            put("entries", entries)
+        }
+    }
+
+    private fun compsToJson(list: List<Comp>): JSONArray =
+        JSONArray().apply { list.forEach { put(compToJson(it)) } }
+
+    private fun layoutsToJson(map: Map<String, List<Comp>>): JSONObject =
+        JSONObject().apply {
+            for ((name, list) in map) put(name, compsToJson(list))
+        }
+
+    private fun compFromJson(o: JSONObject): Comp? {
+        val w = o.optInt("w", 2)
+        val h = o.optInt("h", 2)
+        if (w <= 0 || h <= 0) return null
+        val type = when (o.optString("type")) {
+            "trackpad" -> CompType.TRACKPAD
+            "trackpad-scroll" -> CompType.TRACKPAD_SCROLL
+            else -> CompType.KEY
+        }
+        val comp = Comp(
+            type,
+            o.optString("label", context.getString(R.string.palette_key)),
+            o.optInt("x"), o.optInt("y"), w, h,
+        )
+        val entries = o.optJSONArray("entries")
+        if (entries != null) {
+            for (j in 0 until min(entries.length(), 3)) {
+                val e = entries.optJSONObject(j) ?: continue
+                val kind = e.optString("kind")
+                val rawValue = e.optString("value")
+                val safeKind = if (kind == "text" || kind == "system") kind else continue
+                val safeValue = if (kind == "system") normalizeSystemValue(rawValue) else rawValue
+                comp.entries.add(Entry(safeKind, safeValue))
             }
+        }
+        return comp
+    }
+
+    private fun compsFromJson(arr: JSONArray): MutableList<Comp> =
+        (0 until arr.length()).mapNotNull { i ->
+            arr.optJSONObject(i)?.let { compFromJson(it) }
+        }.toMutableList()
+
+    private fun persistStateOnly() {
+        try {
             val root = JSONObject().apply {
-                put("layouts", layoutsObj)
+                put("layouts", layoutsToJson(layouts))
                 put("active", activeLayout)
             }
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putString(KEY_STATE, root.toString()).apply()
         } catch (_: Exception) {
         }
+    }
+
+    private fun saveState() {
+        syncActiveLayout()
+        persistStateOnly()
+    }
+
+    // ---------- JSON backup / sharing ----------
+
+    /** 全プリセットと選択中プリセットを、そのまま復元できるJSONへ。 */
+    fun exportBackupJson(): String {
+        syncActiveLayout()
+        persistStateOnly()
+        return JSONObject().apply {
+            put("app", "WingRDPad-FX")
+            put("version", 1)
+            put("activePreset", activeLayout)
+            put("presets", layoutsToJson(layouts))
+        }.toString(2)
+    }
+
+    /** 現在選択しているプリセットだけを、共有・転用しやすいJSONへ。 */
+    fun exportSelectedJson(): String {
+        syncActiveLayout()
+        persistStateOnly()
+        return JSONObject().apply {
+            put("app", "WingRDPad-FX")
+            put("version", 1)
+            put("name", activeLayout)
+            put("preset", compsToJson(components))
+        }.toString(2)
+    }
+
+    private fun parseStrictComps(arr: JSONArray): List<Comp>? {
+        val result = mutableListOf<Comp>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: return null
+            result.add(compFromJson(obj) ?: return null)
+        }
+        return result
+    }
+
+    private fun componentBoundsValid(list: List<Comp>): Boolean {
+        for (comp in list) {
+            if (comp.x < 0 || comp.y < 2) return false
+            if (comp.x + comp.w > COLS || comp.y + comp.h > ROWS) return false
+        }
+        for (i in list.indices) {
+            for (j in i + 1 until list.size) {
+                if (overlaps(list[i], list[j])) return false
+            }
+        }
+        return true
+    }
+
+    /** JSONバックアップから全プリセットを復元する。壊れたJSONでは現在の設定を変更しない。 */
+    fun importSettingsJson(json: String): Boolean {
+        return try {
+            val root = JSONObject(json)
+            if (root.has("app") && root.optString("app") != "WingRDPad-FX") return false
+            val presetsObj = root.optJSONObject("presets") ?: root.optJSONObject("layouts")
+            if (presetsObj == null) return false
+
+            val loaded = LinkedHashMap<String, MutableList<Comp>>()
+            val names = presetsObj.keys()
+            while (names.hasNext()) {
+                val rawName = names.next()
+                val name = rawName.trim()
+                if (name.isEmpty()) return false
+                if (loaded.containsKey(name)) return false
+                val arr = presetsObj.optJSONArray(rawName) ?: return false
+                val list = parseStrictComps(arr) ?: return false
+                if (!componentBoundsValid(list)) return false
+                loaded[name] = list.toMutableList()
+            }
+            if (loaded.isEmpty()) return false
+
+            val requestedActive = root.optString(
+                "activePreset",
+                root.optString("active", ""),
+            )
+            val newActive =
+                if (loaded.containsKey(requestedActive)) requestedActive else loaded.keys.first()
+            layouts.clear()
+            layouts.putAll(loaded)
+            activeLayout = newActive
+            components = cloneComponents(layouts.getValue(newActive))
+            refreshCompLabels(components)
+            persistStateOnly()
+            invalidate()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun safeFileName(name: String): String {
+        val cleaned = name.trim()
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .ifEmpty { "wingrdpad-fx-layout" }
+        return "$cleaned.json"
+    }
+
+    private fun copyJsonToClipboard(json: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("WingRDPad-FX JSON", json))
+        Toast.makeText(context, R.string.json_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showJsonOutputDialog(json: String, title: String, filename: String) {
+        val textView = TextView(context).apply {
+            text = json
+            textSize = 12f
+            setTextColor(Color.rgb(26, 32, 39))
+            setPadding(dp(12).toInt(), dp(10).toInt(), dp(12).toInt(), dp(10).toInt())
+            setTextIsSelectable(true)
+        }
+        val scroll = ScrollView(context).apply { addView(textView) }
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(R.string.json_copy) { _, _ -> copyJsonToClipboard(json) }
+            .setNeutralButton(R.string.json_save_file) { _, _ ->
+                onJsonFileExportRequested?.invoke(json, filename)
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     // ---------- drawing ----------
@@ -1404,12 +1556,15 @@ class GridPadView @JvmOverloads constructor(
     }
 
     private fun cycleLayout() {
+        syncActiveLayout()
         val keys = layouts.keys.toList()
         if (keys.isEmpty()) return
         val index = keys.indexOf(activeLayout).let { if (it < 0) 0 else it }
-        activeLayout = keys[(index + 1) % keys.size]
-        components = cloneComponents(layouts.getValue(activeLayout))
-        saveState()
+        val next = keys[(index + 1) % keys.size]
+        activeLayout = next
+        components = cloneComponents(layouts.getValue(next))
+        refreshCompLabels(components)
+        persistStateOnly()
         invalidate()
     }
 
@@ -1565,9 +1720,11 @@ class GridPadView @JvmOverloads constructor(
                         setTextColor(Color.WHITE)
                     }
                     setOnClickListener {
+                        syncActiveLayout()
                         activeLayout = name
                         components = cloneComponents(layouts.getValue(name))
-                        saveState()
+                        refreshCompLabels(components)
+                        persistStateOnly()
                         refreshList()
                         invalidate()
                     }
@@ -1584,9 +1741,14 @@ class GridPadView @JvmOverloads constructor(
             text = context.getString(R.string.save_layout)
             setOnClickListener {
                 val name = nameEdit.text.toString().trim().ifEmpty { activeLayout }
-                layouts[name] = cloneComponents(components)
-                activeLayout = name
-                saveState()
+                syncActiveLayout()
+                if (name != activeLayout) {
+                    layouts[name] = cloneComponents(components)
+                    activeLayout = name
+                } else {
+                    layouts[name] = cloneComponents(components)
+                }
+                persistStateOnly()
                 refreshList()
                 invalidate()
             }
@@ -1601,13 +1763,49 @@ class GridPadView @JvmOverloads constructor(
                 layouts.remove(activeLayout)
                 activeLayout = layouts.keys.first()
                 components = cloneComponents(layouts.getValue(activeLayout))
-                saveState()
+                refreshCompLabels(components)
+                persistStateOnly()
                 refreshList()
                 invalidate()
             }
         }
         root.addView(saveBtn)
         root.addView(deleteBtn)
+
+        val jsonTitle = TextView(context).apply {
+            text = context.getString(R.string.json_section)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(14).toInt(), 0, dp(4).toInt())
+        }
+        root.addView(jsonTitle)
+        val jsonButtons = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val jsonButtonParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(4).toInt() }
+        jsonButtons.addView(Button(context).apply {
+            text = context.getString(R.string.json_backup_export)
+            setOnClickListener {
+                onJsonFileExportRequested?.invoke(exportBackupJson(), "wingrdpad-fx-backup.json")
+            }
+        }, jsonButtonParams)
+        jsonButtons.addView(Button(context).apply {
+            text = context.getString(R.string.json_backup_import)
+            setOnClickListener { onJsonFileImportRequested?.invoke() }
+        }, jsonButtonParams)
+        jsonButtons.addView(Button(context).apply {
+            text = context.getString(R.string.json_share_export)
+            setOnClickListener {
+                showJsonOutputDialog(
+                    exportSelectedJson(),
+                    context.getString(R.string.json_share_title),
+                    safeFileName(activeLayout),
+                )
+            }
+        }, jsonButtonParams)
+        root.addView(jsonButtons)
+
         val listTitle = TextView(context).apply {
             text = context.getString(R.string.layout_list)
             textSize = 13f

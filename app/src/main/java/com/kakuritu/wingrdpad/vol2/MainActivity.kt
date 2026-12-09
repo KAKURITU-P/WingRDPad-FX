@@ -1,9 +1,12 @@
 package com.kakuritu.wingrdpad.vol2
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
 import android.util.Log
 import android.view.View
+import android.widget.Toast
 import org.json.JSONObject
 
 /**
@@ -15,9 +18,12 @@ class MainActivity : Activity() {
 
     private lateinit var padView: GridPadView
     private lateinit var padClient: PadClient
+    private var pendingExportJson: String? = null
 
     companion object {
         private const val TAG = "WingRDPad-FX/MainActivity"
+        private const val REQUEST_IMPORT_JSON = 1001
+        private const val REQUEST_EXPORT_JSON = 1002
 
         private data class SystemKey(val sc: Int, val ext: Boolean = false, val mouse: String? = null)
 
@@ -95,6 +101,8 @@ class MainActivity : Activity() {
         padView.onMouseTap = { btn -> padClient.send(EventJson.tap(btn)) }
         padView.onMouseButton = { btn, down -> padClient.send(EventJson.button(btn, down)) }
         padView.onMouseScroll = { dx, dy -> padClient.send(EventJson.scroll(dx, dy)) }
+        padView.onJsonFileExportRequested = { json, filename -> pickExportFile(json, filename) }
+        padView.onJsonFileImportRequested = { pickImportFile() }
 
         padClient = PadClient(
             this,
@@ -114,6 +122,70 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         if (::padClient.isInitialized) padClient.stop()
+    }
+
+    /** SAF を使うため、JSON書き出し先をユーザーに選ばせる。 */
+    private fun pickExportFile(json: String, filename: String) {
+        pendingExportJson = json
+        Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, filename)
+        }.also { intent ->
+            startActivityForResult(intent, REQUEST_EXPORT_JSON)
+        }
+    }
+
+    private fun pickImportFile() {
+        Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/json", "text/plain", "application/octet-stream"),
+            )
+        }.also { intent ->
+            startActivityForResult(intent, REQUEST_IMPORT_JSON)
+        }
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQUEST_IMPORT_JSON -> {
+                if (resultCode != Activity.RESULT_OK) return
+                val uri: Uri = data?.data ?: return
+                try {
+                    val json = contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().decodeToString()
+                    } ?: throw IllegalStateException("Could not read file")
+                    if (padView.importSettingsJson(json)) {
+                        Toast.makeText(this, R.string.json_import_done, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, R.string.json_invalid, Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to import JSON", e)
+                    Toast.makeText(this, R.string.json_read_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+            REQUEST_EXPORT_JSON -> {
+                val json = pendingExportJson
+                pendingExportJson = null
+                if (resultCode != Activity.RESULT_OK || json == null) return
+                val uri: Uri = data?.data ?: return
+                try {
+                    contentResolver.openOutputStream(uri)?.use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("Could not open output file")
+                    Toast.makeText(this, R.string.json_save_done, Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to export JSON", e)
+                    Toast.makeText(this, R.string.json_write_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun applyConfig(json: String) {

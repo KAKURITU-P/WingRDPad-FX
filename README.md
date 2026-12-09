@@ -13,6 +13,7 @@ It connects to WingRDP Display over TCP (`127.0.0.1:3390`) using newline-delimit
 - **Parts**: trackpad (with optional right-edge scroll strip) and freely sized key buttons
 - **Key assignments**: up to 3 keys per button (system keys or A–Z / 0–9), sent VN-style with modifier down/up handling
 - **Layout presets**: save the current arrangement under a name, switch layouts, and delete layouts
+- **JSON backup/sharing**: export/restore **all presets**, or output only the currently selected preset as shareable JSON; files are written/read with Android's file picker, and invalid JSON does not replace current presets
 - **WingRDP communication**: sends key/mouse/scroll events and applies `config` values (language, cursor/scroll speed, natural scroll, scroll inertia)
 - **Language**: follows the WingRDP Display language setting; English by default, Japanese on Japanese devices
 
@@ -37,6 +38,7 @@ Editing happens only here:
 - Drag a part onto the Add button (which turns into Delete during the drag) to delete it
 - Tap the small vertical-dots badge at a key button's top-left to assign up to 3 keys
 - Use Preset Edit to save the current layout under a name or delete the selected layout
+- **JSON backup**: choose Backup all presets / Restore all presets. The JSON includes every preset, its components/key assignments, and the active preset name. Restore replaces all current presets. Choose a file through the system file picker or copy output from Share selected preset. Share selected preset outputs only the currently selected preset. Both outputs include name/layout info as applicable. Invalid JSON leaves current presets unchanged.
 
 ## Key assignments
 
