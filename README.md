@@ -38,7 +38,7 @@ Editing happens only here:
 - Drag a part onto the Add button (which turns into Delete during the drag) to delete it
 - Tap the small vertical-dots badge at a key button's top-left to assign up to 3 keys
 - Use Preset Edit to save the current layout under a name or delete the selected layout
-- **JSON backup**: choose Backup all presets / Restore all presets. The JSON includes every preset, its components/key assignments, and the active preset name. Restore replaces all current presets. Choose a file through the system file picker or copy output from Share selected preset. Share selected preset outputs only the currently selected preset. Both outputs include name/layout info as applicable. Invalid JSON leaves current presets unchanged.
+- **JSON backup**: choose Backup all presets / Restore all presets. The JSON includes every preset, its components/key assignments, and the active preset name. Restore replaces all current presets. Choose a file through the system file picker or copy output from Share selected preset. Share selected preset outputs only the currently selected preset. Both outputs include name/layout info as applicable. Invalid JSON leaves current presets unchanged. **Import shared preset** accepts the share format and adds or overwrites only that named preset while preserving the others.
 
 ## Key assignments
 

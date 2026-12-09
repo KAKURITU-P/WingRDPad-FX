@@ -68,13 +68,14 @@
     <string name="json_section">JSON backup / sharing</string>
     <string name="json_backup_export">Backup all presets</string>
     <string name="json_backup_import">Restore all presets</string>
+    <string name="json_share_import">Import shared preset</string>
     <string name="json_share_export">Share selected preset</string>
     <string name="json_share_title">Shared preset JSON</string>
     <string name="json_copy">Copy</string>
     <string name="json_save_file">Save file</string>
     <string name="json_copied">JSON copied</string>
     <string name="json_save_done">JSON saved</string>
-    <string name="json_import_done">Presets restored</string>
+    <string name="json_import_done">JSON loaded</string>
     <string name="json_invalid">Invalid JSON format; current presets were not changed</string>
     <string name="json_read_failed">Could not read JSON file</string>
     <string name="json_write_failed">Could not save JSON file</string>

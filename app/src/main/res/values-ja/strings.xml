@@ -68,13 +68,14 @@
     <string name="json_section">JSONバックアップ / 共有</string>
     <string name="json_backup_export">全プリセットを保存</string>
     <string name="json_backup_import">全プリセットを復元</string>
+    <string name="json_share_import">共有用JSONを取り込み</string>
     <string name="json_share_export">選択中を共有用JSON出力</string>
     <string name="json_share_title">共有用プリセットJSON</string>
     <string name="json_copy">コピー</string>
     <string name="json_save_file">ファイル保存</string>
     <string name="json_copied">JSONをコピーしました</string>
     <string name="json_save_done">JSONを保存しました</string>
-    <string name="json_import_done">プリセットを復元しました</string>
+    <string name="json_import_done">JSONを読み込みました</string>
     <string name="json_invalid">JSONの形式が不正です。現在の設定は変更されていません</string>
     <string name="json_read_failed">JSONファイルを読み込めませんでした</string>
     <string name="json_write_failed">JSONファイルを保存できませんでした</string>

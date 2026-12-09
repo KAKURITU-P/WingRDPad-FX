@@ -567,8 +567,9 @@ class GridPadView @JvmOverloads constructor(
         return try {
             val root = JSONObject(json)
             if (root.has("app") && root.optString("app") != "WingRDPad-FX") return false
+
             val presetsObj = root.optJSONObject("presets") ?: root.optJSONObject("layouts")
-            if (presetsObj == null) return false
+            if (presetsObj == null) return importSharedPreset(root)
 
             val loaded = LinkedHashMap<String, MutableList<Comp>>()
             val names = presetsObj.keys()
@@ -601,6 +602,24 @@ class GridPadView @JvmOverloads constructor(
         } catch (_: Exception) {
             false
         }
+    }
+
+    /** 共有用JSON（name + preset）を1つのプリセットとして追加／上書きする。 */
+    private fun importSharedPreset(root: JSONObject): Boolean {
+        val name = root.optString("name", "").trim().ifEmpty { activeLayout }.trim()
+        if (name.isEmpty()) return false
+        val arr = root.optJSONArray("preset") ?: return false
+        val list = parseStrictComps(arr) ?: return false
+        if (!componentBoundsValid(list)) return false
+
+        syncActiveLayout()
+        layouts[name] = list.toMutableList()
+        activeLayout = name
+        components = cloneComponents(list)
+        refreshCompLabels(components)
+        persistStateOnly()
+        invalidate()
+        return true
     }
 
     private fun safeFileName(name: String): String {
@@ -1792,6 +1811,10 @@ class GridPadView @JvmOverloads constructor(
         }, jsonButtonParams)
         jsonButtons.addView(Button(context).apply {
             text = context.getString(R.string.json_backup_import)
+            setOnClickListener { onJsonFileImportRequested?.invoke() }
+        }, jsonButtonParams)
+        jsonButtons.addView(Button(context).apply {
+            text = context.getString(R.string.json_share_import)
             setOnClickListener { onJsonFileImportRequested?.invoke() }
         }, jsonButtonParams)
         jsonButtons.addView(Button(context).apply {
