@@ -48,7 +48,7 @@ WingRDP Displayのローカル入力サーバー（`127.0.0.1:3390`）へTCP接�
 
 ## インストール
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.0) から `WingRDPad-FX.apk` をダウンロードします
+1. [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.1) から `WingRDPad-FX.apk` をダウンロードします
 2. Android端末にインストールします
 3. WingRDP Displayを起動し、RDPセッションを接続します
 4. WingRDPad FXを起動します

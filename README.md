@@ -48,7 +48,7 @@ Sending follows the WingRDPad VN convention: modifiers go down first, ordinary k
 
 ## Installation
 
-1. Download `WingRDPad-FX.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.0)
+1. Download `WingRDPad-FX.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.1)
 2. Install it on your Android device
 3. Start WingRDP Display and connect an RDP session
 4. Start WingRDPad FX
