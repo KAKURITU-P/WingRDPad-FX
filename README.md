@@ -1,8 +1,11 @@
 # WingRDPad FX
 
-[???](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
+[日本語](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
 
-WingRDPad FX is a WingRDP custom Input app with a freely arrangeable pad layout for the LG Wing second screen.
+A WingRDP custom Input app with a freely editable pad layout for the LG Wing second screen. Place trackpad and key buttons on a grid to build a control panel that fits your PC workflow.
+
+- **Good for**: LG Wing + WingRDP users who want to design their own operation panel layout.
+- **What you get**: 20x24 grid editor, trackpad/key parts, per-button key assignments, layout presets, and JSON export/import.
 
 ## Get started
 
