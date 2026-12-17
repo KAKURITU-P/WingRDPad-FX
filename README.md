@@ -1,81 +1,64 @@
 # WingRDPad FX
 
-> 📖 日本語版はこちら / For the Japanese version, please see [README.ja.md](./README.ja.md).
+[???](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
 
-A WingRDP-specific Input app with a freely arrangeable pad layout for the LG Wing second screen.
+WingRDPad FX is a WingRDP custom Input app with a freely arrangeable pad layout for the LG Wing second screen.
 
-It connects to WingRDP Display over TCP (`127.0.0.1:3390`) using newline-delimited JSON, the same channel as other custom Input clients.
+## Get started
 
-## Features
+- **Download**: [Latest release](https://github.com/KAKURITU-P/WingRDPad-FX/releases/latest)
+- **Direct download**: [WingRDPad-FX.apk](https://github.com/KAKURITU-P/WingRDPad-FX/releases/latest/download/WingRDPad-FX.apk)
+- **Requirements**: LG Wing (swivel mode / second screen) + WingRDP Display
+- **License**: Apache License 2.0
 
-- **20 × 24 grid layout**: the top two rows are the system row; the remaining 22 × 20 area is the placeable canvas
-- **Operation / Settings screens**: editing is only available in Settings; the operation screen is fixed during use
-- **Parts**: trackpad (with optional right-edge scroll strip) and freely sized key buttons
-- **Key assignments**: up to 3 keys per button (system keys or A–Z / 0–9), sent VN-style with modifier down/up handling
-- **Layout presets**: save the current arrangement under a name, switch layouts, and delete layouts
-- **JSON backup/sharing**: export/restore **all presets**, or output only the currently selected preset as shareable JSON; files are written/read with Android's file picker, and invalid JSON does not replace current presets
-- **WingRDP communication**: sends key/mouse/scroll events and applies `config` values (language, cursor/scroll speed, natural scroll, scroll inertia)
-- **Language**: follows the WingRDP Display language setting; English by default, Japanese on Japanese devices
+Install the APK on your LG Wing and select/start it as the custom Input app from WingRDP Display settings.
 
-## Controls
+## Overview
 
-### Operation screen
+WingRDPad FX connects to WingRDP Display's local input server (`127.0.0.1:3390`) and sends key/mouse/scroll events as newline-delimited JSON. It provides an editable 20x24 grid layout with trackpad and key-button parts.
 
-| Area | Behavior |
+## Key features
+
+- **20 x 24 grid layout**: top 2 rows are system rows; remaining area is the placeable canvas.
+- **Operation / Settings screens**: editing is available in Settings; operation screen is fixed during use.
+- **Parts**: trackpad (optional right-edge scroll strip) and freely sized key buttons.
+- **Key assignments**: up to 3 keys per button (system keys or A-Z / 0-9), with modifier down/up handling.
+- **Layout presets**: save/switch/delete named layouts.
+- **JSON backup/sharing**: export/restore all presets, or export only the selected preset; uses Android file picker and rejects invalid JSON.
+- **Language**: follows WingRDP Display `config.uiLanguage`.
+
+## Compatibility
+
+| Item | Details |
 | --- | --- |
-| Status lamp | Green: connected, Red: reconnecting, Gray: connecting |
-| Preset | Switch layouts |
-| Settings | Open the settings/editor screen |
+| Device | LG Wing (second screen / swivel mode) |
+| Host app | WingRDP Display (custom Input / local TCP input channel) |
+| Connection | TCP `127.0.0.1:3390`, newline-delimited JSON |
+| Language | Japanese / English (from Display config) |
 
-Key buttons send their assignments when tapped. The trackpad supports 1-finger movement/tap, long-press hold, 2-finger tap/drag scrolling, bottom left/right click buttons, and (for the scroll variant) a right-edge scroll strip.
+## Usage
 
-### Settings screen
+1. Install WingRDPad FX and set it as the custom Input app in WingRDP Display.
+2. Open WingRDP and connect; the FX Input appears on the second screen.
+3. Use the operation screen for input. Open Settings to edit layout, assign keys, and manage presets/JSON.
 
-Editing happens only here:
+## Security and limitations
 
-- Add parts from the parts list by dragging them onto the canvas
-- Move placed parts by dragging; overlapping drops snap to the nearest free position
-- Drag a part onto the Add button (which turns into Delete during the drag) to delete it
-- Tap the small vertical-dots badge at a key button's top-left to assign up to 3 keys
-- Use Preset Edit to save the current layout under a name or delete the selected layout
-- **JSON backup**: choose Backup all presets / Restore all presets. The JSON includes every preset, its components/key assignments, and the active preset name. Restore replaces all current presets. Choose a file through the system file picker or copy output from Share selected preset. Share selected preset outputs only the currently selected preset. Both outputs include name/layout info as applicable. Invalid JSON leaves current presets unchanged. **Import shared preset** accepts the share format and adds or overwrites only that named preset while preserving the others.
-
-## Key assignments
-
-Each key button can hold up to three entries. Each entry is either a system key (Enter, Space, Esc, F1–F12, arrows, PageUp/PageDown/Home/End, Ctrl/Shift/Alt, mouse clicks, wheel up/down, etc.) or a single alphanumeric character (`A`–`Z`, `0`–`9`).
-
-Sending follows the WingRDPad VN convention: modifiers go down first, ordinary keys are pressed/released in order, then modifiers are released.
-
-## Installation
-
-1. Download `WingRDPad-FX.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.1)
-2. Install it on your Android device
-3. Start WingRDP Display and connect an RDP session
-4. Start WingRDPad FX
-
-## Build
-
-Requirements: JDK 17, Android SDK 34.
-
-```powershell
-.\gradlew.bat assembleRelease
-```
-
-Generated APK: `app\build\outputs\apk\release\WingRDPad-FX.apk`
-
-Distribution builds are signed with the same official release key as WingRDP, using `WINGRDP_RELEASE_*` values in the gitignored `local.properties`.
+- **Local TCP channel**: uses WingRDP Display local input server (`127.0.0.1:3390`); local compatibility channel, not an authenticated public interface.
+- **Device-specific**: designed for LG Wing second-screen usage with WingRDP.
+- **Data import**: invalid JSON import does not replace current presets.
 
 ## Related projects
 
-WingRDPad FX (Vol.2 / FLX UI) is a child project of [WingRDP](https://github.com/KAKURITU-P/WingRDP), the parent project. WingRDP ships the Display app and the official Input app together and defines the input protocol/`config`; this app is a freely arrangeable generic custom Input client that connects over TCP.
+- [WingRDP](https://github.com/KAKURITU-P/WingRDP)
+- [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN)
+- [W2In-Pads](https://github.com/KAKURITU-P/W2In-Pads) (W2IN package ports)
+- [W2IN Family portal](https://kakuritu-p.github.io/W2IN-Family/)
 
-Its sister project is [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN) (Vol.1), a visual-novel-specialized custom Input. Both custom Inputs are developed and released independently of WingRDP releases, while sharing the same official release signing key for distribution builds.
+## Documentation and development
 
-## License
+- [LICENSE](LICENSE)
 
-WingRDPad FX is available under the [Apache License 2.0](LICENSE). WingRDP itself is also licensed under the Apache License 2.0 and is treated as a third-party component/license in the notices; see `LICENSE` for both copyright notices.
+## License and notices
 
-## Notes
-
-- This app does not work standalone; the WingRDP Display local input server must be running.
-- The layout is designed for the LG Wing second screen.
+Apache License 2.0. See [LICENSE](LICENSE).
