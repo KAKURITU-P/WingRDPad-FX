@@ -4,7 +4,18 @@
 
 WingRDP用のInputアプリで、LG Wingセカンドスクリーンで自由に配置をカスタマイズできる汎用パッドです。
 
-WingRDP Displayのローカル入力サーバー（`127.0.0.1:3390`）へTCP接続し、改行区切りJSONでキーやマウス操作を送信します。
+## はじめに
+
+- **ダウンロード**: [最新リリース](https://github.com/KAKURITU-P/WingRDPad-FX/releases/latest)
+- **直接ダウンロード**: [WingRDPad-FX.apk](https://github.com/KAKURITU-P/WingRDPad-FX/releases/latest/download/WingRDPad-FX.apk)
+- **動作環境**: LG Wing（スイベルモード / セカンド画面）+ WingRDP Display
+- **ライセンス**: Apache License 2.0
+
+APK を LG Wing にインストールし、WingRDP Display の設定からカスタム Input アプリとして選択/起動してください。
+
+## 概要
+
+WingRDPad FX は WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）に接続し、改行区切り JSON でキー/マウス/スクロールイベントを送信します。20x24 グリッド上にトラックパッドやキーボタンを配置できる編集可能なレイアウトを提供します。
 
 ## 主な機能
 
@@ -17,7 +28,22 @@ WingRDP Displayのローカル入力サーバー（`127.0.0.1:3390`）へTCP接�
 - **WingRDP通信**: キー／マウス／スクロールを送信し、Displayからの `config`（言語、カーソル／スクロール速度、自然スクロール、スクロール慣性）を適用
 - **言語**: WingRDP Displayの表示言語設定に従う（日本語端末では日本語、それ以外は英語を既定）
 
-## 操作
+## 互換性
+
+| 項目 | 内容 |
+| --- | --- |
+| 端末 | LG Wing（セカンド画面 / スイベルモード） |
+| ホストアプリ | WingRDP Display（カスタム Input / ローカル TCP 入力チャネル） |
+| 接続 | TCP `127.0.0.1:3390`、改行区切り JSON |
+| 言語 | 日本語 / 英語（Display の config による） |
+
+## 使い方
+
+1. WingRDPad FX をインストールし、WingRDP Display でカスタム Input アプリに設定します。
+2. WingRDP を接続すると、セカンド画面に FX Input が表示されます。
+3. 操作画面で入力し、設定画面でレイアウト編集・キー割り当て・プリセット/JSON 管理を行います。
+
+### 操作
 
 ### 操作画面
 
@@ -40,42 +66,33 @@ WingRDP Displayのローカル入力サーバー（`127.0.0.1:3390`）へTCP接�
 - プリセット編集で現在の配置を名前を付けて保存／選択中の配置を削除
 - **JSONバックアップ**: 「全プリセットを保存」「全プリセットを復元」で、すべてのプリセット、部品配置、キー割り当て、選択中プリセットを含むJSONを保存・復元できる。復元時は現在の全プリセットを置き換え。「選択中を共有用JSON出力」は、現在選択しているプリセットだけを、コピーまたはファイル保存できる。不正なJSONでは現在の設定は変更されない。「共有用JSONを取り込み」は共有形式を受け取り、その名前のプリセットだけを追加／上書きし、他のプリセットは残す
 
-## キー割り当て
+### 設定
 
-各キー用ボタンには最大3つまで設定できます。各項目は特殊キー（Enter、Space、Esc、F1〜F12、矢印、PageUp/PageDown/Home/End、Ctrl/Shift/Alt、左右クリック、ホイール上下など）か、英数字1文字（`A`〜`Z`、`0`〜`9`）です。
 
-送信はWingRDPad VNと同じく「修飾down → 通常キーdown/up → 修飾up」の順序です。
 
-## インストール
+### 言語
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-FX/releases/tag/V1.0.1) から `WingRDPad-FX.apk` をダウンロードします
-2. Android端末にインストールします
-3. WingRDP Displayを起動し、RDPセッションを接続します
-4. WingRDPad FXを起動します
 
-## ビルド
 
-前提: JDK 17、Android SDK 34。
+## セキュリティと制限
 
-```powershell
-.\gradlew.bat assembleRelease
-```
+- **ローカル TCP チャネル**: WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）を使用します。ローカル互換チャネルであり、認証された公開インターフェースではありません。
+- **端末依存**: WingRDP と LG Wing のセカンド画面利用を前提に設計されています。
+- **データ取り込み**: 不正な JSON は取り込まず、現在のプリセットを置き換えません。
 
-生成されるAPK: `app\build\outputs\apk\release\WingRDPad-FX.apk`
 
-配布用ビルドはWingRDPと同じ正規release署名鍵で署名されます。署名情報はGit管理対象外の `local.properties` の `WINGRDP_RELEASE_*` から読み込まれます。
 
-## 姉妹プロジェクト
+## 関連プロジェクト
 
-WingRDPad FX（Vol.2 / FLX UI）は、親プロジェクトである [WingRDP](https://github.com/KAKURITU-P/WingRDP) の子プロジェクトです。WingRDPはDisplayアプリと公式Inputアプリを一緒にリリースし、入力プロトコル／`config` を定義します。本アプリはそれにTCPで接続する、自由に配置をカスタマイズできる汎用カスタムInputです。
+- [WingRDP](https://github.com/KAKURITU-P/WingRDP)
+- [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN)
+- [W2In-Pads](https://github.com/KAKURITU-P/W2In-Pads)（W2IN パッケージ移植）
+- [W2IN Family ポータル](https://kakuritu-p.github.io/W2IN-Family/)
 
-姉妹プロジェクトには、ビジュアルノベル専用の [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN)（Vol.1）があります。どちらのカスタムInputもWingRDP本体のリリースとは独立して開発・リリースされますが、配布ビルドの署名鍵はWingRDPと同じ正規鍵を共用しています。
+## ドキュメントと開発
 
-## ライセンス
+- [LICENSE](LICENSE)
+
+## ライセンスと帰属
 
 WingRDPad FXは [Apache License 2.0](LICENSE) で公開されています。WingRDP自体もApache License 2.0でライセンスされており、ライセンス表記上はサードパーティコンポーネント／サードパーティライセンスとして扱います。両方の著作権表示は `LICENSE` を参照してください。
-
-## 注意事項
-
-- 本アプリ単体では動作しません。WingRDP Display側でローカル入力サーバーが起動している必要があります。
-- レイアウトはLG Wingセカンドスクリーンでの利用を想定しています。
