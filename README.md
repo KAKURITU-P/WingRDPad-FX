@@ -20,6 +20,10 @@ Install the APK on your LG Wing and select/start it as the custom Input app from
 
 WingRDPad FX connects to WingRDP Display's local input server (`127.0.0.1:3390`) and sends key/mouse/scroll events as newline-delimited JSON. It provides an editable 20x24 grid layout with trackpad and key-button parts.
 
+![WingRDPad FX preview](docs/images/native-preview.webp)
+
+*Freely arrangeable pad layout on the LG Wing second screen.*
+
 ## Key features
 
 - **20 x 24 grid layout**: top 2 rows are system rows; remaining area is the placeable canvas.
